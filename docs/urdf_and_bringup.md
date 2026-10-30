@@ -77,7 +77,7 @@ Gazebo 와 RViz 를 함께 켜면 그래픽 부하가 큼 (Gazebo 화면 + D405 
 
 ```bash
 # URDF 확인
-xacro src/mobile_manipulator/omy_description/urdf/omy.urdf.xacro > /tmp/omy.urdf && check_urdf /tmp/omy.urdf
+xacro src/omy_description/urdf/omy.urdf.xacro > /tmp/omy.urdf && check_urdf /tmp/omy.urdf
 
 # 위 방식 중 하나를 띄운 뒤
 ros2 control list_controllers                                   # 3개 active (3m 은 2개)
