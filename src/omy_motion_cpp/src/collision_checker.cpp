@@ -4,6 +4,7 @@
 #include <moveit_msgs/msg/attached_collision_object.hpp>
 #include <moveit_msgs/msg/collision_object.hpp>
 #include <shape_msgs/msg/solid_primitive.hpp>
+#include <tf2_eigen/tf2_eigen.hpp>
 
 #include <cmath>
 #include <stdexcept>
@@ -11,10 +12,12 @@
 namespace omy_motion
 {
 
-CollisionChecker::CollisionChecker(const moveit::core::RobotModelConstPtr & model, const std::string & group)
+CollisionChecker::CollisionChecker(const moveit::core::RobotModelConstPtr & model, const std::string & group,
+                                   const std::string & gripper_joint_prefix, const std::string & gripper_link_prefix)
 : scene_(std::make_shared<planning_scene::PlanningScene>(model)),
   jmg_(model->getJointModelGroup(group)),
-  state_(model)
+  state_(model),
+  gripper_link_prefix_(gripper_link_prefix)
 {
   if (!jmg_) {
     throw std::runtime_error("no joint model group " + group);
@@ -25,7 +28,8 @@ CollisionChecker::CollisionChecker(const moveit::core::RobotModelConstPtr & mode
   }
   state_.setToDefaultValues();
   for (const auto * j : model->getJointModels()) {
-    if (j->getName().rfind("rh_", 0) == 0) {
+    // 고정 관절 (turtlebot3 gripper_right_joint_mimic 등) 은 변수가 없어 제외
+    if (j->getName().rfind(gripper_joint_prefix, 0) == 0 && j->getVariableCount() > 0) {
       gripper_joints_.push_back(j->getName());
     }
   }
@@ -63,6 +67,40 @@ void CollisionChecker::addBox(const std::string & id, const Eigen::Vector3d & si
   if (!scene_->processCollisionObjectMsg(obj)) {
     throw std::runtime_error("failed to add collision object " + id);
   }
+}
+
+void CollisionChecker::addCylinder(const std::string & id, double radius, double height,
+                                   const Eigen::Isometry3d & pose, double padding)
+{
+  moveit_msgs::msg::CollisionObject obj;
+  obj.id = id;
+  obj.header.frame_id = scene_->getPlanningFrame();
+  obj.operation = moveit_msgs::msg::CollisionObject::ADD;
+  obj.pose = tf2::toMsg(pose);
+  shape_msgs::msg::SolidPrimitive cyl;
+  cyl.type = shape_msgs::msg::SolidPrimitive::CYLINDER;
+  cyl.dimensions.resize(2);
+  cyl.dimensions[shape_msgs::msg::SolidPrimitive::CYLINDER_HEIGHT] = height + 2 * padding;
+  cyl.dimensions[shape_msgs::msg::SolidPrimitive::CYLINDER_RADIUS] = radius + padding;
+  obj.primitives.push_back(cyl);
+  geometry_msgs::msg::Pose identity;
+  identity.orientation.w = 1.0;
+  obj.primitive_poses.push_back(identity);
+  if (scene_->getWorld()->hasObject(id)) {
+    scene_->getWorldNonConst()->removeObject(id);
+  }
+  if (!scene_->processCollisionObjectMsg(obj)) {
+    throw std::runtime_error("failed to add collision object " + id);
+  }
+}
+
+void CollisionChecker::setBounds(const JointVector & lower, const JointVector & upper)
+{
+  if (lower.size() != lower_.size() || upper.size() != upper_.size()) {
+    throw std::runtime_error("setBounds: size mismatch");
+  }
+  lower_ = lower;
+  upper_ = upper;
 }
 
 void CollisionChecker::removeObject(const std::string & id)
@@ -114,7 +152,7 @@ std::vector<std::string> CollisionChecker::gripperLinks() const
 {
   std::vector<std::string> out;
   for (const auto * l : scene_->getRobotModel()->getLinkModelsWithCollisionGeometry()) {
-    if (l->getName().rfind("rh_p12_rn", 0) == 0) {
+    if (l->getName().rfind(gripper_link_prefix_, 0) == 0) {
       out.push_back(l->getName());
     }
   }
@@ -168,7 +206,8 @@ bool CollisionChecker::isMotionValid(const JointVector & a, const JointVector & 
 
 std::set<std::pair<std::string, std::string>> CollisionChecker::contacts(const JointVector & q) const
 {
-  isValid(q);
+  // isValid 는 범위 밖이면 상태를 바꾸기 전에 끝남 → 여기서 직접 설정 (안 하면 이전 자세를 검사)
+  setState(q);
   collision_detection::CollisionRequest req;
   req.group_name = jmg_->getName();
   req.contacts = true;

@@ -1,0 +1,9 @@
+set,segment,n,direct_collision_pct,rrt_clean_pct,rrt_unsafe,median_rrt_ms,p90_rrt_ms
+nominal,stow_to_above,200,100,0,0,0.007218,0.007875
+nominal,above_to_drop,200,41.5,58.5,0,0.607576,1.2998
+nominal,drop_to_above,200,41.5,58.5,0,0.461768,0.825242
+nominal,above_to_stow,200,100,0,0,0.373321,0.38205
+wide,stow_to_above,114,100,0,0,0.007895,0.008232
+wide,above_to_drop,114,21.9298,78.0702,0,0.709482,1.30858
+wide,drop_to_above,114,21.9298,78.0702,0,0.632233,1.01289
+wide,above_to_stow,114,100,0,0,0.376342,0.38108

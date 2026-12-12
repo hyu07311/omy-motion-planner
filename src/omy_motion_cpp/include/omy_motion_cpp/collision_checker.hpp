@@ -20,13 +20,19 @@ namespace omy_motion
 class CollisionChecker
 {
 public:
-  CollisionChecker(const moveit::core::RobotModelConstPtr & model, const std::string & group = "arm");
+  // gripper_joint_prefix / gripper_link_prefix: 그리퍼 관절 / 링크 이름 앞부분 (OMY rh_*, OMX gripper_*)
+  CollisionChecker(const moveit::core::RobotModelConstPtr & model, const std::string & group = "arm",
+                   const std::string & gripper_joint_prefix = "rh_",
+                   const std::string & gripper_link_prefix = "rh_p12_rn");
 
   planning_scene::PlanningScenePtr scene() const { return scene_; }
   const moveit::core::JointModelGroup * group() const { return jmg_; }
   // link0 기준 world 상자 (OMY 는 world_fixed 가 원점이라 같은 좌표)
   void addBox(const std::string & id, const Eigen::Vector3d & size, const Eigen::Vector3d & center,
               double padding = 0.0);
+  // 원통 (축 = pose 의 z). pose = planning frame 기준 원통 중심
+  void addCylinder(const std::string & id, double radius, double height, const Eigen::Isometry3d & pose,
+                   double padding = 0.0);
   void removeObject(const std::string & id);
   // world 에 있는 물체를 q 자세에서 link 에 붙임 (touch_links 와의 접촉은 허용)
   void attach(const std::string & id, const std::string & link, const std::vector<std::string> & touch_links,
@@ -36,10 +42,10 @@ public:
 
   // 물체와 링크들 사이 접촉 허용 여부 (허용 충돌 행렬). 집기 직전 손가락-물체 접근에 사용
   void allowCollision(const std::string & id, const std::vector<std::string> & links, bool allowed);
-  // 그리퍼 링크 이름 (rh_p12_rn_*)
+  // 그리퍼 링크 이름 (gripper_link_prefix 로 시작)
   std::vector<std::string> gripperLinks() const;
 
-  // 그리퍼 (rh_r1_joint, mimic 포함) 각도. 충돌 판정에 같이 반영
+  // 그리퍼 관절 (gripper_joint_prefix 로 시작, mimic 포함) 값. 충돌 판정에 같이 반영
   void setGripper(double angle) { gripper_ = angle; }
   double gripper() const { return gripper_; }
 
@@ -59,6 +65,9 @@ public:
   void setResolution(double r) { resolution_ = r; }
   double resolution() const { return resolution_; }
 
+  // 계획에 쓰는 관절 범위를 바꿈 (기본 = URDF 범위)
+  //   실물이 URDF 한계 밖 자세를 쓰는 경우 (turtlebot3 OMX 접은 자세) 그 자세까지 넓혀서 계획
+  void setBounds(const JointVector & lower, const JointVector & upper);
   JointVector lower() const { return lower_; }
   JointVector upper() const { return upper_; }
 
@@ -72,6 +81,7 @@ private:
   const moveit::core::JointModelGroup * jmg_;
   mutable moveit::core::RobotState state_;
   std::vector<std::string> gripper_joints_;
+  std::string gripper_link_prefix_;
   double gripper_ = 0.0;
   double resolution_;
   JointVector lower_, upper_;
