@@ -27,4 +27,5 @@
 
 ## 가정
 
-- 이 PC 에 `turtlebot3_manipulation_description` 이 없어 표준 `open_manipulator_x_description` URDF 를 씀. 링크 치수가 같은지 Orin 에서 확인 필요
+- 표준 `open_manipulator_x_description` URDF 로 계산. 실물 `turtlebot3_manipulation_description` (ros-humble 2.2.1) 과 비교해
+  link1 → end_effector_link 관절 원점이 모두 같음을 확인 (관절 범위만 다름 — 실물 범위는 표본 범위 안에 포함)

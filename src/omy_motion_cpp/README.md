@@ -1,13 +1,15 @@
-# 6축 모션 계획 파이프라인 C++ 직접 구현 (OMY-F3M)
+# 모션 계획 파이프라인 C++ 직접 구현 (OMY-F3M 6축 → OMX 4축)
 
 > Sub project — 6주차 numpy IK 를 C++(Eigen)로 옮기고, 관절공간 RRT-Connect 와 Cartesian 경로를 직접 구현해
 > 픽앤플레이스 파이프라인으로 결합. 같은 조건에서 Python / MoveIt 과 수치로 비교.
+> 이후 관절 수를 일반화해 실제로 운용한 TurtleBot3 + OpenMANIPULATOR-X 에 적용하고, 그 로봇의 IK · 놓기 동작을 검증.
 
 | 단계 | 내용 | 핵심 결과 |
 |---|---|---|
 | 1 | IK 이식 (FK · 기하 야코비안 · DLS → Eigen) | 같은 목표 300 개에서 **목표별 성공/실패가 Python 과 600/600 일치**, 중앙 시간 **254.9 ms → 0.35 ms (약 730 배)** |
 | 2 | 관절공간 RRT-Connect + PlanningScene 충돌 판정 | 7주차 장애물 장면 100 회: 성공 100 %, 계획 시간 **48.0 ms vs MoveIt 118.1 ms**, 경로 길이 **5.9 vs 11.6 rad**, 재검사 충돌 0 **100 % vs 99 %** |
 | 3 | 픽앤플레이스 (이동 RRT-Connect + 하강/상승 Cartesian) | 20 회 성공 100 %, **전체 궤적 재검사 충돌 점 수 0 (20/20)**, 전체 계획 중앙 65.1 ms, RViz mock 실행 확인 |
+| 4 | 다른 로봇 적용 — 관절 수 일반화, 4축 OMX 용 위치 + 공구 축 IK, TurtleBot3 실물 모델 | OMY 결과 그대로 (300 목표 성공 · 반복 수 일치), OMX 2000 목표 재시작 성공 100 % · 틀린 해 0, **turtlebot3 grasp_node IK 기구학 모델 오류 발견** |
 
 ---
 
@@ -64,7 +66,7 @@ MoveIt 과 **같은 PlanningScene · 같은 목표 · 같은 간선 검사 간�
 ![IK](docs/ik_median_ms.png)
 
 - **정확성**: C++ FK 와 Python FK 차이 최대 4.4e-16, 목표별 성공/실패 600/600 일치 (같은 알고리즘이 그대로 옮겨졌다는 증거).
-- **속도**: 같은 알고리즘에서 약 **680~740 배**. 원인 — numpy 작은 행렬 (4x4, 6x6) 연산의 호출 오버헤드, 고정 크기 Eigen 행렬 (힙 할당 없음),
+- **속도**: 같은 알고리즘에서 약 **680~740 배**. 원인 — numpy 작은 행렬 (4x4, 6x6) 연산의 호출 오버헤드, 스택에 잡는 Eigen 행렬 (힙 할당 없음),
   반복마다 FK 를 두 번 (오차, 야코비안) 부르던 것을 한 번으로.
 - **MoveIt 대비**: 무작위 시작에서 KDL 보다 빠르고 LMA 와 같은 자릿수. 가까운 시작에서는 KDL/LMA 가 더 빠름
   (우리 재시작 전략은 joint6 회전 시드를 먼저 시도하는 등 7주차 데모용 규칙 그대로라서). 허용 오차는 우리 0.1 mm, KDL 0.01 mm 로 다름.
@@ -135,7 +137,40 @@ READY ─RRT→ 큐브 위 ─직선↓→ 잡기(attach) ─직선↑→ ─RRT
   (TOTG 는 꼭짓점을 둥글게 깎아 검사하지 않은 곳을 지남 — 7주차 padding 의 원인). 대신 동작 시간이 김 (개선 과제).
 - `execute:=true`: `demo_mock.launch.py` 의 `/arm_controller`, `/gripper_controller` 로 10 구간 실행 완료, 끝 자세 READY 확인.
 
-## 6. 결론
+## 6. 4단계 — 다른 로봇에 적용: OMX 4축 · TurtleBot3
+
+실제로 운용한 로봇 ([turtlebot3](https://github.com/hyu07311/turtlebot3), TurtleBot3 Waffle Pi + OpenMANIPULATOR-X) 에 이 라이브러리를 적용.
+
+**일반화**
+- 관절 수 6 고정 (`Vector6d`) → URDF 에서 읽은 관절 수 (`JointVector`, 최대 8 까지 스택 저장 → 반복마다 힙 할당 없음 유지).
+  OMY 300 목표에서 성공 여부 · 반복 수 전부 이전과 같음 (관절각 차이 최대 3.6e-15 rad), IK 시간 22.75 → 22.95 µs.
+- 4축 OMX 는 임의의 6D 자세에 못 닿음 → `IkTask::kPositionAxis`: 위치 + 공구 축 하나의 방향만 맞추고 그 축 둘레 회전은 자유
+  (야코비안 각속도 행에서 축 성분을 빼서 DLS 가 풀지 않게 함).
+- `CollisionChecker`: 그리퍼 이름 (OMY `rh_*`, OMX `gripper_*`), URDF 보다 넓은 계획 범위 (`setBounds`), 원통 장애물.
+
+**IK 교차 검증** (`omx_ik_compare`) — turtlebot3 레포의 해석적 IK 두 벌 (Python) 을 파일에서 그대로 읽어,
+2000 개 목표를 **URDF FK 하나로 채점** (위치 0.1 mm, 공구 축 1 mrad).
+
+| 방법 (앞쪽 작업영역 1592 목표) | 정답률 | 틀린 해 | 시간 |
+|---|---:|---:|---:|
+| mission 해석적 IK (Python) | 100 % | 0 | 1.8 µs |
+| C++ 수치 IK, 시작 1 개 | 90.4 % | 0 | 9.4 µs |
+| C++ 수치 IK, 재시작 | 100 % | 0 | 99 µs |
+| grasp 해석적 IK (Python) | 해 97.7 % 를 내지만 위치 오차 | 1549 | 3.2 µs |
+
+- 속도는 닫힌 해가 더 빠름 (당연). 수치 IK 의 장점은 유도 없이 6축 · 4축을 같은 코드로 풀고 틀린 해를 내지 않는 것.
+- **grasp 쪽 IK 는 joint1 축 오프셋 12 mm 를 팔 반경으로 계산** → 위치 오차 0.024·sin(|yaw|/2), 2000 목표 전부에서 이 식과 1e-8 mm 안으로 일치
+  (yaw 30° 이하 최대 5.9 mm, 70° 이하 13.3 mm). 그 레포의 단위 테스트는 같은 모델의 FK ↔ IK 왕복만 봐서 못 잡음.
+  자세한 내용: [`motion_cpp_results/omx_ik/FINDINGS.md`](../../motion_cpp_results/omx_ik/FINDINGS.md)
+
+**놓기 경로** (`tb3_drop_compare`) — turtlebot3 의 놓기는 충돌 검사 없이 관절 직선으로 움직임 (접은 자세가 URDF 한계 밖이라 MoveIt 을 우회).
+`arm_server` 계산을 그대로 재현해 통 위치 314 가지, 쥔 캔 포함으로 직선 이동 vs 우리 RRT-Connect 비교.
+- 실물 관절 범위 기준으로 **직선 이동이 통에 닿는 경우 0** → 계획기를 넣어도 고쳐지는 문제가 없어 넣지 않음.
+- URDF 그대로면 100 % 충돌로 나오는데, 전부 접은 자세 끝점의 모델 불일치 (메쉬상 link5 가 link2 에 10.9 mm 겹침 등, 실기 미확인).
+- 이 과정에서 `contacts()` 가 관절 범위 밖 자세를 받으면 직전 자세를 검사하던 버그를 찾아 고침.
+  자세히: [`motion_cpp_results/tb3_drop/FINDINGS.md`](../../motion_cpp_results/tb3_drop/FINDINGS.md)
+
+## 7. 결론
 
 1. 같은 DLS 알고리즘을 Eigen 으로 옮기는 것만으로 IK 가 약 730 배 빨라졌고 (목표별 결과 완전 일치), MoveIt KDL/LMA 와 같은 자릿수가 됨.
 2. MoveIt 과 같은 PlanningScene · 같은 간선 간격에서 직접 만든 RRT-Connect 가 2.5 배 빠르고 경로가 절반 길이.
@@ -146,7 +181,7 @@ READY ─RRT→ 큐브 위 ─직선↓→ 잡기(attach) ─직선↑→ ─RRT
 **한계 / 다음 과제**: 꼭짓점 정지 대신 충돌 검사를 포함한 부드러운 시간 매개화, 가까운 시작에서 KDL 보다 느린 재시작 규칙 개선,
 kd-tree 최근접 (노드가 많아지는 좁은 통로 장면), 실제 OMY 하드웨어 실행.
 
-## 7. 실행 방법
+## 8. 실행 방법
 
 ```bash
 cd ~/robot_ws
@@ -154,7 +189,8 @@ colcon build --packages-select omy_motion_cpp --symlink-install --cmake-args -DC
 source install/setup.bash
 
 ros2 run omy_motion_cpp export_ik_reference.py          # 목표 300 개 + Python 시간 (약 4 분, --skip-python 이면 목표만)
-colcon test --packages-select omy_motion_cpp            # FK = Python (1e-9), 야코비안 = 수치 미분, IK, wrap
+colcon test --packages-select omy_motion_cpp            # OMY: FK = Python (1e-9), 야코비안, IK / OMX: FK, IK, 해석적 IK 교차 검증 / turtlebot3 충돌 모델
+                                                        #   (turtlebot3 충돌 테스트는 ros-humble-turtlebot3-manipulation-description 필요)
 ros2 launch omy_motion_cpp benchmark.launch.py app:=ik_benchmark
 ros2 launch omy_motion_cpp benchmark.launch.py app:=rrt_benchmark params:='trials:=100'
 ros2 launch omy_motion_cpp benchmark.launch.py app:=pick_place_pipeline params:='runs:=20'
@@ -163,6 +199,12 @@ ros2 run omy_motion_cpp plot_results.py
 # RViz mock 에서 실행
 ros2 launch omy_moveit_config demo_mock.launch.py
 ros2 launch omy_motion_cpp benchmark.launch.py app:=pick_place_pipeline params:='execute:=true'   # /pick_place_path 마커
+
+# 4단계 (ROS 노드 없이 실행)
+python3 src/omy_motion_cpp/scripts/export_omx_reference.py      # turtlebot3 레포 필요 (--tb3)
+ros2 run omy_motion_cpp omx_ik_compare
+python3 src/omy_motion_cpp/scripts/export_tb3_drop_scenarios.py
+ros2 run omy_motion_cpp tb3_drop_compare --hardware-bounds --allow-stow-contacts
 ```
-결과: `~/robot_ws/motion_cpp_results/{ik,rrt,pick_place}/` (CSV) 와 그래프 PNG.
+결과: `~/robot_ws/motion_cpp_results/{ik,rrt,pick_place,omx_ik,tb3_drop}/` (CSV) 와 그래프 PNG.
 측정 환경: Ubuntu 22.04, ROS 2 Humble, MoveIt 2.5.9, Eigen 3.4, 12 스레드 CPU, Release 빌드.
