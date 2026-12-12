@@ -25,8 +25,8 @@ struct RrtOptions
 struct RrtResult
 {
   bool success = false;
-  std::vector<Vector6d> raw_path;   // 두 트리를 이은 경로
-  std::vector<Vector6d> path;       // shortcut 후
+  std::vector<JointVector> raw_path;   // 두 트리를 이은 경로
+  std::vector<JointVector> path;       // shortcut 후
   double plan_ms = 0.0;             // 트리 확장 (연결까지)
   double simplify_ms = 0.0;         // shortcut
   size_t nodes = 0;                 // 두 트리 노드 수 합
@@ -34,35 +34,35 @@ struct RrtResult
   size_t state_checks = 0;          // 충돌 판정 호출 횟수
 };
 
-double pathLength(const std::vector<Vector6d> & path);
+double pathLength(const std::vector<JointVector> & path);
 // 경로를 관절 하나라도 max_step (rad) 보다 크게 움직이지 않도록 촘촘하게 (검증용)
-std::vector<Vector6d> densify(const std::vector<Vector6d> & path, double max_step);
+std::vector<JointVector> densify(const std::vector<JointVector> & path, double max_step);
 // 점마다 충돌 판정 → 충돌한 점 수
-size_t countCollisions(const CollisionChecker & checker, const std::vector<Vector6d> & points);
+size_t countCollisions(const CollisionChecker & checker, const std::vector<JointVector> & points);
 
 class RrtConnect
 {
 public:
   RrtConnect(const CollisionChecker & checker, const RrtOptions & opt = RrtOptions());
 
-  RrtResult plan(const Vector6d & start, const Vector6d & goal);
+  RrtResult plan(const JointVector & start, const JointVector & goal);
   // 경로의 두 점을 무작위로 골라 직선이 비어 있으면 사이 점을 지움 (+ 마지막에 불필요한 꼭짓점 제거)
-  std::vector<Vector6d> shortcut(std::vector<Vector6d> path, int iterations);
+  std::vector<JointVector> shortcut(std::vector<JointVector> path, int iterations);
 
 private:
   struct Node
   {
-    Vector6d q;
+    JointVector q;
     int parent;
   };
   using Tree = std::vector<Node>;
   enum class Status { kTrapped, kAdvanced, kReached };
 
-  void reduceVertices(std::vector<Vector6d> & path) const;
-  int nearest(const Tree & tree, const Vector6d & q) const;
-  Status extend(Tree & tree, const Vector6d & target);
-  Status connect(Tree & tree, const Vector6d & target);
-  Vector6d sample();
+  void reduceVertices(std::vector<JointVector> & path) const;
+  int nearest(const Tree & tree, const JointVector & q) const;
+  Status extend(Tree & tree, const JointVector & target);
+  Status connect(Tree & tree, const JointVector & target);
+  JointVector sample();
 
   const CollisionChecker & checker_;
   RrtOptions opt_;

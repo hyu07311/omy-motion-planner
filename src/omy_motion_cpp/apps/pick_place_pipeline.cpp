@@ -65,7 +65,7 @@ struct Segment
   double plan_ms = 0.0;
   double fraction = 1.0;          // Cartesian
   double max_dev_mm = 0.0;        // Cartesian
-  std::vector<Vector6d> path;
+  std::vector<JointVector> path;
   TimedTrajectory traj;
   double gripper = kGripperOpen;  // 이 구간 동안의 그리퍼 각도
   bool holding = false;           // 이 구간 동안 큐브를 들고 있는지
@@ -97,7 +97,7 @@ struct Pipeline
 {
   const Kinematics & kin;
   CollisionChecker & checker;
-  const std::vector<Vector6d> & seeds;
+  const std::vector<JointVector> & seeds;
   JointLimits limits = omyJointLimits();
   double velocity_scaling, cartesian_scaling, planning_time;
   int rrt_retries;
@@ -105,9 +105,9 @@ struct Pipeline
   rclcpp::Logger log;
 
   std::vector<Segment> segments;
-  Vector6d q;
+  JointVector q;
 
-  bool move(const std::string & name, const Vector6d & goal, bool holding)
+  bool move(const std::string & name, const JointVector & goal, bool holding)
   {
     Segment s{name, Kind::kRrt};
     s.gripper = checker.gripper();
@@ -129,7 +129,7 @@ struct Pipeline
       }
     }
     s.plan_ms = sw.ms();
-    for (const auto & [label, qq] : {std::pair<const char *, Vector6d>{"start", q}, {"goal", goal}}) {
+    for (const auto & [label, qq] : {std::pair<const char *, JointVector>{"start", q}, {"goal", goal}}) {
       if (!checker.isValid(qq)) {
         s.note += std::string(", ") + label + " in collision:";
         for (const auto & [l1, l2] : checker.contacts(qq)) {
@@ -188,12 +188,12 @@ struct Pipeline
     segments.push_back(s);
   }
 
-  std::optional<Vector6d> ik(double x, double y, double z, double yaw, const Vector6d & near) const
+  std::optional<JointVector> ik(double x, double y, double z, double yaw, const JointVector & near) const
   {
     return kin.ikWithRestarts(gripperDownPose(x, y, z, yaw), near, seeds);
   }
 
-  bool run(const Vector6d & start)
+  bool run(const JointVector & start)
   {
     q = start;
     checker.setGripper(kGripperOpen);
@@ -274,14 +274,14 @@ public:
       "/pick_place_path", rclcpp::QoS(1).transient_local());
   }
 
-  std::optional<Vector6d> currentArm()
+  std::optional<JointVector> currentArm()
   {
     for (int k = 0; k < 100; ++k) {
       {
         std::lock_guard<std::mutex> lock(mutex_);
         if (std::all_of(kArmJoints.begin(), kArmJoints.end(), [&](const auto & j) { return joints_.count(j); })) {
-          Vector6d q;
-          for (int i = 0; i < kDof; ++i) {
+          JointVector q(kOmyDof);
+          for (int i = 0; i < kOmyDof; ++i) {
             q[i] = joints_[kArmJoints[i]];
           }
           return q;
@@ -306,8 +306,8 @@ public:
         continue;
       }
       trajectory_msgs::msg::JointTrajectoryPoint p;
-      p.positions.assign(traj.q[i].data(), traj.q[i].data() + kDof);
-      p.velocities.assign(traj.qd[i].data(), traj.qd[i].data() + kDof);
+      p.positions.assign(traj.q[i].data(), traj.q[i].data() + kOmyDof);
+      p.velocities.assign(traj.qd[i].data(), traj.qd[i].data() + kOmyDof);
       p.time_from_start = rclcpp::Duration::from_seconds(traj.t[i]);
       goal.trajectory.points.push_back(p);
     }
@@ -443,9 +443,9 @@ int main(int argc, char ** argv)
     Pipeline p{kin, plan_checker, seeds, omyJointLimits(), param(node, "velocity_scaling", 0.3),
                param(node, "cartesian_scaling", 0.1), param(node, "planning_time", 5.0),
                static_cast<int>(param(node, "rrt_retries", 3L)), static_cast<unsigned>(run), node->get_logger(),
-               {}, Vector6d::Zero()};
+               {}, JointVector::Zero(kOmyDof)};
 
-    Vector6d start = readyPose();
+    JointVector start = readyPose();
     if (execute) {
       const auto now = exec->currentArm();
       if (!now) {
@@ -495,7 +495,7 @@ int main(int argc, char ** argv)
           const Eigen::Vector3d tip = kin.fk(s.traj.q[i]).translation();
           f << t0 + s.traj.t[i] << ',' << s.name << ',' << kindName(s.kind) << ',' << 1 << ',' << tip.x() << ','
             << tip.y() << ',' << tip.z();
-          for (int j = 0; j < kDof; ++j) {
+          for (int j = 0; j < kOmyDof; ++j) {
             f << ',' << s.traj.q[i][j];
           }
           f << '\n';

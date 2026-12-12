@@ -59,6 +59,11 @@ if(BUILD_TESTING)
   target_link_libraries(test_kinematics omy_motion_core)
   target_compile_definitions(test_kinematics PRIVATE
     OMY_RESULTS_DIR="$ENV{HOME}/robot_ws/motion_cpp_results/ik")
+
+  ament_add_gtest(test_kinematics_omx test/test_kinematics_omx.cpp)
+  target_link_libraries(test_kinematics_omx omy_motion_core)
+  target_compile_definitions(test_kinematics_omx PRIVATE
+    TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/data")
 endif()
 
 ament_package()

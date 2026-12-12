@@ -8,6 +8,7 @@
 //
 //   ros2 launch omy_motion_cpp benchmark.launch.py app:=ik_benchmark
 // 결과 - <data_dir>/cpp_results.csv (목표별), summary.csv (전체 표)
+#include "omy_motion_cpp/app_common.hpp"
 #include "omy_motion_cpp/csv.hpp"
 #include "omy_motion_cpp/kinematics.hpp"
 
@@ -38,7 +39,7 @@ struct Row
   std::string start, method;
   bool success, solver_ok;
   double ms, pos_err, rot_err;
-  Vector6d q;
+  JointVector q;
 };
 
 struct Summary
@@ -72,10 +73,10 @@ Summary summarize(const std::string & method, const std::string & start, const s
   return s;
 }
 
-Vector6d readVec(const CsvTable & t, size_t row, const std::string & prefix)
+JointVector readVec(const CsvTable & t, size_t row, const std::string & prefix)
 {
-  Vector6d v;
-  for (int k = 0; k < kDof; ++k) {
+  JointVector v(kOmyDof);
+  for (int k = 0; k < kOmyDof; ++k) {
     v[k] = t.num(row, prefix + std::to_string(k));
   }
   return v;
@@ -105,7 +106,7 @@ int main(int argc, char ** argv)
   const CsvTable targets_csv = readCsv(data_dir + "/targets.csv");
   const CsvTable seeds_csv = readCsv(data_dir + "/restart_seeds.csv");
   std::vector<Eigen::Isometry3d> targets;
-  std::map<std::string, std::vector<Vector6d>> starts;
+  std::map<std::string, std::vector<JointVector>> starts;
   for (size_t r = 0; r < targets_csv.rows.size(); ++r) {
     Eigen::Isometry3d t = Eigen::Isometry3d::Identity();
     for (int i = 0; i < 3; ++i) {
@@ -117,7 +118,7 @@ int main(int argc, char ** argv)
     starts["far"].push_back(readVec(targets_csv, r, "far"));
     starts["near"].push_back(readVec(targets_csv, r, "near"));
   }
-  std::vector<Vector6d> restart_seeds;
+  std::vector<JointVector> restart_seeds;
   for (size_t r = 0; r < seeds_csv.rows.size(); ++r) {
     restart_seeds.push_back(readVec(seeds_csv, r, "q"));
   }
@@ -130,7 +131,7 @@ int main(int argc, char ** argv)
               targets.size(), restart_seeds.size(), fk_diff);
 
   auto evaluate = [&](int i, const std::string & start, const std::string & method, bool solver_ok, double ms,
-                      const Vector6d & q) {
+                      const JointVector & q) {
     Row row{i, start, method, false, solver_ok, ms, NAN, NAN, q};
     if (solver_ok) {
       std::tie(row.pos_err, row.rot_err) = kin.poseError(q, targets[i]);
@@ -142,9 +143,9 @@ int main(int argc, char ** argv)
   std::vector<Row> rows;
   std::vector<Summary> summaries;
   auto run = [&](const std::string & method, const std::string & timeout_label,
-                 const std::function<bool(const Eigen::Isometry3d &, const Vector6d &, Vector6d &)> & solve) {
+                 const std::function<bool(const Eigen::Isometry3d &, const JointVector &, JointVector &)> & solve) {
     for (const std::string start : {"far", "near"}) {
-      Vector6d q;
+      JointVector q(kOmyDof);
       for (int w = 0; w < warmup; ++w) {
         solve(targets[w % targets.size()], starts[start][w % targets.size()], q);
       }
@@ -163,12 +164,12 @@ int main(int argc, char ** argv)
   };
 
   // ---------- C++ (우리 코드) ----------
-  run("C++ ik (single)", "-", [&](const Eigen::Isometry3d & t, const Vector6d & s, Vector6d & q) {
+  run("C++ ik (single)", "-", [&](const Eigen::Isometry3d & t, const JointVector & s, JointVector & q) {
     const IkResult r = kin.ik(t, s);
     q = r.q;
     return r.success;
   });
-  run("C++ ikWithRestarts", "-", [&](const Eigen::Isometry3d & t, const Vector6d & s, Vector6d & q) {
+  run("C++ ikWithRestarts", "-", [&](const Eigen::Isometry3d & t, const JointVector & s, JointVector & q) {
     const auto r = kin.ikWithRestarts(t, s, restart_seeds);
     if (r) {
       q = *r;
@@ -200,12 +201,12 @@ int main(int argc, char ** argv)
       continue;
     }
     run("MoveIt " + it->second.first, tlabel.str(),
-        [&](const Eigen::Isometry3d & t, const Vector6d & s, Vector6d & q) {
-          std::vector<double> seed(s.data(), s.data() + kDof), sol;
+        [&](const Eigen::Isometry3d & t, const JointVector & s, JointVector & q) {
+          std::vector<double> seed(s.data(), s.data() + kOmyDof), sol;
           moveit_msgs::msg::MoveItErrorCodes err;
           const bool ok = solver->searchPositionIK(tf2::toMsg(t), seed, timeout, sol, err);
           if (ok) {
-            q = Eigen::Map<const Vector6d>(sol.data());
+            q = Eigen::Map<const JointVector>(sol.data(), kOmyDof);
           }
           return ok;
         });
@@ -222,7 +223,7 @@ int main(int argc, char ** argv)
       const std::string start = py.str(r, "start"), method = py.str(r, "method");
       const int i = std::stoi(py.str(r, "i"));
       Row row{i, start, method, py.str(r, "success") == "1", py.str(r, "success") == "1", py.num(r, "ms"),
-              py.num(r, "pos_err"), py.num(r, "rot_err"), Vector6d::Zero()};
+              py.num(r, "pos_err"), py.num(r, "rot_err"), JointVector::Zero(kOmyDof)};
       py_ok[{start, method, i}] = row.success;
       py_rows[{method, start}].push_back(row);
     }
@@ -254,7 +255,7 @@ int main(int argc, char ** argv)
     for (const auto & r : rows) {
       f << r.i << ',' << r.start << ',' << r.method << ',' << r.success << ',' << r.solver_ok << ',' << r.ms << ','
         << r.pos_err << ',' << r.rot_err;
-      for (int k = 0; k < kDof; ++k) {
+      for (int k = 0; k < kOmyDof; ++k) {
         f << ',' << r.q[k];
       }
       f << '\n';

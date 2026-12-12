@@ -13,10 +13,13 @@
 namespace omy_motion
 {
 
+// 벤치마크 / 파이프라인은 OMY 6축 전용 (CSV 열 q0..q5, 7주차 결과와 비교)
+constexpr int kOmyDof = 6;
+
 // omy_ik_demo.py READY_POSE
-inline Vector6d readyPose()
+inline JointVector readyPose()
 {
-  Vector6d q;
+  JointVector q(kOmyDof);
   q << 0.286, 0.454, 0.361, 0.755, 1.571, -1.857;
   return q;
 }
@@ -55,14 +58,14 @@ inline Eigen::Vector3d paramVec3(const rclcpp::Node::SharedPtr & node, const std
 }
 
 // export_ik_reference.py 가 저장한 ik_with_restarts 무작위 시드 (없으면 빈 목록 → 내부 난수)
-inline std::vector<Vector6d> loadRestartSeeds()
+inline std::vector<JointVector> loadRestartSeeds()
 {
-  std::vector<Vector6d> seeds;
+  std::vector<JointVector> seeds;
   try {
     const CsvTable t = readCsv(resultsDir("ik") + "/restart_seeds.csv");
     for (size_t r = 0; r < t.rows.size(); ++r) {
-      Vector6d q;
-      for (int k = 0; k < kDof; ++k) {
+      JointVector q(kOmyDof);
+      for (int k = 0; k < kOmyDof; ++k) {
         q[k] = t.num(r, "q" + std::to_string(k));
       }
       seeds.push_back(q);

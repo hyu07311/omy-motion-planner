@@ -15,8 +15,8 @@ namespace omy_motion
 
 struct JointLimits
 {
-  Vector6d max_velocity;
-  Vector6d max_acceleration;
+  JointVector max_velocity;
+  JointVector max_acceleration;
 };
 
 // omy_moveit_config/config/joint_limits.yaml 값
@@ -25,14 +25,14 @@ JointLimits omyJointLimits();
 struct TimedTrajectory
 {
   std::vector<double> t;
-  std::vector<Vector6d> q;
-  std::vector<Vector6d> qd;
+  std::vector<JointVector> q;
+  std::vector<JointVector> qd;
   double duration() const { return t.empty() ? 0.0 : t.back(); }
   // 다른 궤적을 시간 이어서 붙임 (첫 점은 이 궤적의 끝점과 같아야 함)
   void append(const TimedTrajectory & other);
 };
 
-TimedTrajectory timeParameterize(const std::vector<Vector6d> & path, const JointLimits & limits,
+TimedTrajectory timeParameterize(const std::vector<JointVector> & path, const JointLimits & limits,
                                  double scaling, bool stop_at_waypoints, double dt = 0.01);
 
 }  // namespace omy_motion

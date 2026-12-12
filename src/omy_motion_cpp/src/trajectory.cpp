@@ -9,6 +9,8 @@ namespace omy_motion
 JointLimits omyJointLimits()
 {
   JointLimits l;
+  l.max_velocity.resize(6);
+  l.max_acceleration.resize(6);
   l.max_velocity << 3.372, 3.372, 6.0, 6.0, 6.0, 6.0;
   l.max_acceleration << 5.0, 5.0, 10.0, 10.0, 10.0, 10.0;
   return l;
@@ -63,17 +65,17 @@ struct Trapezoid
 };
 
 // 구간 i 를 지나는 데 필요한 "최고 속도 기준 시간" (경로 매개변수 s 의 단위)
-double segmentLength(const Vector6d & dq, const Vector6d & vmax)
+double segmentLength(const JointVector & dq, const JointVector & vmax)
 {
   return dq.cwiseAbs().cwiseQuotient(vmax).maxCoeff();
 }
 
 // 경유점 [first, last] 를 한 번의 사다리꼴로
-TimedTrajectory profile(const std::vector<Vector6d> & path, size_t first, size_t last, const JointLimits & lim,
+TimedTrajectory profile(const std::vector<JointVector> & path, size_t first, size_t last, const JointLimits & lim,
                         double scaling, double dt)
 {
-  const Vector6d vmax = lim.max_velocity * scaling;
-  const Vector6d amax = lim.max_acceleration * scaling;
+  const JointVector vmax = lim.max_velocity * scaling;
+  const JointVector amax = lim.max_acceleration * scaling;
   std::vector<double> s{0.0};
   for (size_t i = first + 1; i <= last; ++i) {
     s.push_back(s.back() + segmentLength(path[i] - path[i - 1], vmax));
@@ -91,18 +93,18 @@ TimedTrajectory profile(const std::vector<Vector6d> & path, size_t first, size_t
       ++seg;
     }
     const double len = s[seg + 1] - s[seg];
-    const Vector6d dq = path[first + seg + 1] - path[first + seg];
+    const JointVector dq = path[first + seg + 1] - path[first + seg];
     const double u = len > 0.0 ? std::clamp((si - s[seg]) / len, 0.0, 1.0) : 1.0;
     out.t.push_back(t);
     out.q.push_back(path[first + seg] + dq * u);
-    out.qd.push_back(len > 0.0 ? Vector6d(dq * (vi / len)) : Vector6d::Zero());
+    out.qd.push_back(len > 0.0 ? JointVector(dq * (vi / len)) : JointVector::Zero(dq.size()));
   }
   return out;
 }
 
 }  // namespace
 
-TimedTrajectory timeParameterize(const std::vector<Vector6d> & path, const JointLimits & limits, double scaling,
+TimedTrajectory timeParameterize(const std::vector<JointVector> & path, const JointLimits & limits, double scaling,
                                  bool stop_at_waypoints, double dt)
 {
   TimedTrajectory out;
@@ -110,7 +112,7 @@ TimedTrajectory timeParameterize(const std::vector<Vector6d> & path, const Joint
     if (!path.empty()) {
       out.t = {0.0};
       out.q = {path[0]};
-      out.qd = {Vector6d::Zero()};
+      out.qd = {JointVector::Zero(path[0].size())};
     }
     return out;
   }

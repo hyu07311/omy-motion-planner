@@ -15,7 +15,7 @@ double lineDeviation(const Eigen::Vector3d & p, const Eigen::Vector3d & p0, cons
   return (rel - rel.dot(d) * d).norm();
 }
 
-CartesianResult cartesianPath(const Kinematics & kin, const CollisionChecker & checker, const Vector6d & q_start,
+CartesianResult cartesianPath(const Kinematics & kin, const CollisionChecker & checker, const JointVector & q_start,
                               const Eigen::Isometry3d & target, const CartesianOptions & opt)
 {
   Stopwatch sw;
@@ -31,14 +31,14 @@ CartesianResult cartesianPath(const Kinematics & kin, const CollisionChecker & c
     res.ms = sw.ms();
     return res;
   }
-  Vector6d q_prev = q_start;
+  JointVector q_prev = q_start;
   int solved = 0;
   for (int k = 1; k <= n; ++k) {
     const double s = static_cast<double>(k) / n;
     Eigen::Isometry3d pose = Eigen::Isometry3d::Identity();
     pose.linear() = r0.slerp(s, r1).toRotationMatrix();
     pose.translation() = p0 + (p1 - p0) * s;
-    const IkResult ik = kin.ik(pose, q_prev);
+    const IkResult ik = kin.ik(pose, q_prev, opt.ik);
     if (!ik.success) {
       res.failure = "ik";
       break;

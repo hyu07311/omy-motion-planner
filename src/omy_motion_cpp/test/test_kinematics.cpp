@@ -14,10 +14,10 @@ namespace
 
 const std::string kDir = OMY_RESULTS_DIR;
 
-Vector6d readVec(const CsvTable & t, size_t row, const std::string & prefix)
+JointVector readVec(const CsvTable & t, size_t row, const std::string & prefix)
 {
-  Vector6d v;
-  for (int k = 0; k < kDof; ++k) {
+  JointVector v(6);
+  for (int k = 0; k < 6; ++k) {
     v[k] = t.num(row, prefix + std::to_string(k));
   }
   return v;
@@ -65,11 +65,11 @@ TEST_F(KinematicsTest, JacobianMatchesFiniteDifference)
 {
   const double h = 1e-7;
   for (size_t r = 0; r < 50; ++r) {
-    const Vector6d q = readVec(*targets_, r, "g");
-    const Matrix6d jac = kin_->jacobian(q);
+    const JointVector q = readVec(*targets_, r, "g");
+    const Jacobian jac = kin_->jacobian(q);
     const Eigen::Isometry3d t0 = kin_->fk(q);
-    for (int k = 0; k < kDof; ++k) {
-      Vector6d qh = q;
+    for (int k = 0; k < kin_->dof(); ++k) {
+      JointVector qh = q;
       qh[k] += h;
       const Eigen::Isometry3d t1 = kin_->fk(qh);
       const Eigen::Vector3d dp = (t1.translation() - t0.translation()) / h;
@@ -107,9 +107,9 @@ TEST(RotationError, NearPi)
 
 TEST(Wrap, MatchesPythonModulo)
 {
-  Vector6d q;
+  JointVector q(6);
   q << 0.0, M_PI, -M_PI, 3 * M_PI / 2, -7.0, 10.0;
-  const Vector6d w = wrap(q);
+  const JointVector w = wrap(q);
   // numpy: (q + pi) % (2 pi) - pi
   EXPECT_NEAR(w[1], -M_PI, 1e-12);
   EXPECT_NEAR(w[2], -M_PI, 1e-12);

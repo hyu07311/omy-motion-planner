@@ -16,19 +16,20 @@ struct CartesianOptions
   double step = 0.005;           // m (7주차 CARTESIAN_STEP)
   double max_rot_step = 0.05;    // rad, 자세가 많이 바뀌면 이 간격으로 더 잘게
   double jump_threshold = 0.3;   // rad, 이웃한 두 점 사이 관절 하나라도 이보다 크면 실패
+  IkOptions ik;                  // 점마다 푸는 IK (4축 팔은 task = kPositionAxis)
 };
 
 struct CartesianResult
 {
   double fraction = 0.0;          // 풀린 비율 (1 = 끝까지)
-  std::vector<Vector6d> path;     // 시작 관절각 포함
+  std::vector<JointVector> path;     // 시작 관절각 포함
   double ms = 0.0;
   double max_dev_mm = 0.0;        // 풀린 점들의 손끝이 직선에서 벗어난 최대 거리
   std::string failure;            // 실패 이유 (ik / jump / collision)
-  Vector6d q_fail = Vector6d::Zero();  // 실패한 점의 IK 해 (collision 이면 원인 확인용)
+  JointVector q_fail;              // 실패한 점의 IK 해 (collision 이면 원인 확인용)
 };
 
-CartesianResult cartesianPath(const Kinematics & kin, const CollisionChecker & checker, const Vector6d & q_start,
+CartesianResult cartesianPath(const Kinematics & kin, const CollisionChecker & checker, const JointVector & q_start,
                               const Eigen::Isometry3d & target, const CartesianOptions & opt = CartesianOptions());
 
 // 점에서 직선 p0-p1 까지 거리 (7주차 line_deviation 과 같은 식)

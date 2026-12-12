@@ -9,7 +9,7 @@
 namespace omy_motion
 {
 
-double pathLength(const std::vector<Vector6d> & path)
+double pathLength(const std::vector<JointVector> & path)
 {
   double len = 0.0;
   for (size_t i = 1; i < path.size(); ++i) {
@@ -18,15 +18,15 @@ double pathLength(const std::vector<Vector6d> & path)
   return len;
 }
 
-std::vector<Vector6d> densify(const std::vector<Vector6d> & path, double max_step)
+std::vector<JointVector> densify(const std::vector<JointVector> & path, double max_step)
 {
-  std::vector<Vector6d> out;
+  std::vector<JointVector> out;
   if (path.empty()) {
     return out;
   }
   out.push_back(path[0]);
   for (size_t i = 1; i < path.size(); ++i) {
-    const Vector6d d = path[i] - path[i - 1];
+    const JointVector d = path[i] - path[i - 1];
     const int n = std::max(1, static_cast<int>(std::ceil(d.cwiseAbs().maxCoeff() / max_step)));
     for (int k = 1; k <= n; ++k) {
       out.push_back(path[i - 1] + d * (static_cast<double>(k) / n));
@@ -35,7 +35,7 @@ std::vector<Vector6d> densify(const std::vector<Vector6d> & path, double max_ste
   return out;
 }
 
-size_t countCollisions(const CollisionChecker & checker, const std::vector<Vector6d> & points)
+size_t countCollisions(const CollisionChecker & checker, const std::vector<JointVector> & points)
 {
   size_t n = 0;
   for (const auto & q : points) {
@@ -50,17 +50,17 @@ RrtConnect::RrtConnect(const CollisionChecker & checker, const RrtOptions & opt)
   range_ = opt.range > 0.0 ? opt.range : 0.2 * checker_.maximumExtent();
 }
 
-Vector6d RrtConnect::sample()
+JointVector RrtConnect::sample()
 {
-  Vector6d q;
-  const Vector6d lo = checker_.lower(), hi = checker_.upper();
-  for (int i = 0; i < kDof; ++i) {
+  const JointVector lo = checker_.lower(), hi = checker_.upper();
+  JointVector q(lo.size());
+  for (int i = 0; i < lo.size(); ++i) {
     q[i] = std::uniform_real_distribution<double>(lo[i], hi[i])(rng_);
   }
   return q;
 }
 
-int RrtConnect::nearest(const Tree & tree, const Vector6d & q) const
+int RrtConnect::nearest(const Tree & tree, const JointVector & q) const
 {
   // 노드 수가 수백 개 수준이라 선형 탐색이 kd-tree 보다 단순하고 충분히 빠름
   int best = 0;
@@ -75,13 +75,13 @@ int RrtConnect::nearest(const Tree & tree, const Vector6d & q) const
   return best;
 }
 
-RrtConnect::Status RrtConnect::extend(Tree & tree, const Vector6d & target)
+RrtConnect::Status RrtConnect::extend(Tree & tree, const JointVector & target)
 {
   const int near = nearest(tree, target);
-  const Vector6d & q_near = tree[near].q;
+  const JointVector & q_near = tree[near].q;
   const double d = CollisionChecker::distance(q_near, target);
   const bool reach = d <= range_;
-  const Vector6d q_new = reach ? target : Vector6d(q_near + (target - q_near) * (range_ / d));
+  const JointVector q_new = reach ? target : JointVector(q_near + (target - q_near) * (range_ / d));
   if (!checker_.isMotionValid(q_near, q_new)) {
     return Status::kTrapped;
   }
@@ -89,7 +89,7 @@ RrtConnect::Status RrtConnect::extend(Tree & tree, const Vector6d & target)
   return reach ? Status::kReached : Status::kAdvanced;
 }
 
-RrtConnect::Status RrtConnect::connect(Tree & tree, const Vector6d & target)
+RrtConnect::Status RrtConnect::connect(Tree & tree, const JointVector & target)
 {
   Status s;
   do {
@@ -98,7 +98,7 @@ RrtConnect::Status RrtConnect::connect(Tree & tree, const Vector6d & target)
   return s;
 }
 
-RrtResult RrtConnect::plan(const Vector6d & start, const Vector6d & goal)
+RrtResult RrtConnect::plan(const JointVector & start, const JointVector & goal)
 {
   RrtResult res;
   const size_t checks0 = checker_.stateChecks();
@@ -111,13 +111,13 @@ RrtResult RrtConnect::plan(const Vector6d & start, const Vector6d & goal)
   bool a_is_start = true;
   while (sw.ms() < opt_.timeout_s * 1000.0) {
     ++res.iterations;
-    const Vector6d q_rand = sample();
+    const JointVector q_rand = sample();
     if (extend(ta, q_rand) != Status::kTrapped) {
       // 방금 뻗은 점을 향해 반대 트리를 끝까지 이어 봄
-      const Vector6d q_new = ta.back().q;
+      const JointVector q_new = ta.back().q;
       if (connect(tb, q_new) == Status::kReached) {
         // ta 의 새 점 → 뿌리, tb 의 마지막 점 (= q_new) → 뿌리 를 이어 붙임
-        std::vector<Vector6d> half_a, half_b;
+        std::vector<JointVector> half_a, half_b;
         for (int i = static_cast<int>(ta.size()) - 1; i >= 0; i = ta[i].parent) {
           half_a.push_back(ta[i].q);
         }
@@ -151,7 +151,7 @@ RrtResult RrtConnect::plan(const Vector6d & start, const Vector6d & goal)
 
 constexpr int kMaxEmptySteps = 50;
 
-void RrtConnect::reduceVertices(std::vector<Vector6d> & path) const
+void RrtConnect::reduceVertices(std::vector<JointVector> & path) const
 {
   // 앞에서부터 건너뛸 수 있는 꼭짓점 제거 (OMPL reduceVertices 와 비슷)
   for (size_t i = 0; i + 2 < path.size();) {
@@ -163,7 +163,7 @@ void RrtConnect::reduceVertices(std::vector<Vector6d> & path) const
   }
 }
 
-std::vector<Vector6d> RrtConnect::shortcut(std::vector<Vector6d> path, int iterations)
+std::vector<JointVector> RrtConnect::shortcut(std::vector<JointVector> path, int iterations)
 {
   // 먼저 꼭짓점을 줄여 두면 (빈 장면처럼 바로 이어지는 경우) 무작위 단계가 거의 필요 없음
   reduceVertices(path);
@@ -186,17 +186,17 @@ std::vector<Vector6d> RrtConnect::shortcut(std::vector<Vector6d> path, int itera
       seg = std::min<size_t>(std::upper_bound(cum.begin(), cum.end(), s) - cum.begin(), cum.size() - 1) - 1;
       const double len = cum[seg + 1] - cum[seg];
       const double u = len > 0.0 ? (s - cum[seg]) / len : 0.0;
-      return Vector6d(path[seg] + (path[seg + 1] - path[seg]) * u);
+      return JointVector(path[seg] + (path[seg + 1] - path[seg]) * u);
     };
     size_t i1, i2;
-    const Vector6d p1 = locate(s1, i1), p2 = locate(s2, i2);
+    const JointVector p1 = locate(s1, i1), p2 = locate(s2, i2);
     if (i1 == i2) {
       continue;
     }
     if (CollisionChecker::distance(p1, p2) >= s2 - s1 - 1e-9 || !checker_.isMotionValid(p1, p2)) {
       continue;
     }
-    std::vector<Vector6d> next(path.begin(), path.begin() + i1 + 1);
+    std::vector<JointVector> next(path.begin(), path.begin() + i1 + 1);
     next.push_back(p1);
     next.push_back(p2);
     next.insert(next.end(), path.begin() + i2 + 1, path.end());

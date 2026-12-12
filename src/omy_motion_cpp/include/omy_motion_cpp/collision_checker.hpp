@@ -30,9 +30,9 @@ public:
   void removeObject(const std::string & id);
   // world 에 있는 물체를 q 자세에서 link 에 붙임 (touch_links 와의 접촉은 허용)
   void attach(const std::string & id, const std::string & link, const std::vector<std::string> & touch_links,
-              const Vector6d & q);
+              const JointVector & q);
   // 붙인 물체를 q 자세에서의 위치 그대로 world 로 되돌림
-  void detach(const std::string & id, const Vector6d & q);
+  void detach(const std::string & id, const JointVector & q);
 
   // 물체와 링크들 사이 접촉 허용 여부 (허용 충돌 행렬). 집기 직전 손가락-물체 접근에 사용
   void allowCollision(const std::string & id, const std::vector<std::string> & links, bool allowed);
@@ -43,15 +43,15 @@ public:
   void setGripper(double angle) { gripper_ = angle; }
   double gripper() const { return gripper_; }
 
-  bool isValid(const Vector6d & q) const;
+  bool isValid(const JointVector & q) const;
   // a → b 직선을 resolution 간격 (관절 거리, metric 과 같은 단위) 으로 나눠 검사
   //   OMPL DiscreteMotionValidator 와 같이 가운데부터 이분 순서로 검사 (막힌 구간을 빨리 찾음)
-  bool isMotionValid(const Vector6d & a, const Vector6d & b) const;
+  bool isMotionValid(const JointVector & a, const JointVector & b) const;
   // 부딪힌 링크 쌍 (보고용)
-  std::set<std::pair<std::string, std::string>> contacts(const Vector6d & q) const;
+  std::set<std::pair<std::string, std::string>> contacts(const JointVector & q) const;
 
   // MoveIt JointModelGroup::distance 와 같은 거리 (관절별 |차이| 의 합)
-  static double distance(const Vector6d & a, const Vector6d & b) { return (a - b).cwiseAbs().sum(); }
+  static double distance(const JointVector & a, const JointVector & b) { return (a - b).cwiseAbs().sum(); }
   // 관절 범위 크기의 합 (OMPL getMaximumExtent)
   double maximumExtent() const { return jmg_->getMaximumExtent(); }
 
@@ -59,14 +59,14 @@ public:
   void setResolution(double r) { resolution_ = r; }
   double resolution() const { return resolution_; }
 
-  Vector6d lower() const { return lower_; }
-  Vector6d upper() const { return upper_; }
+  JointVector lower() const { return lower_; }
+  JointVector upper() const { return upper_; }
 
   size_t stateChecks() const { return checks_; }
   void resetCounter() { checks_ = 0; }
 
 private:
-  void setState(const Vector6d & q) const;
+  void setState(const JointVector & q) const;
 
   planning_scene::PlanningScenePtr scene_;
   const moveit::core::JointModelGroup * jmg_;
@@ -74,7 +74,7 @@ private:
   std::vector<std::string> gripper_joints_;
   double gripper_ = 0.0;
   double resolution_;
-  Vector6d lower_, upper_;
+  JointVector lower_, upper_;
   mutable size_t checks_ = 0;
 };
 

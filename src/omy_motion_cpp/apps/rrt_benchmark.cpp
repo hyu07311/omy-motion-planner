@@ -41,7 +41,7 @@ struct Trial
   bool success;
   double plan_ms, simplify_ms, total_ms;
   size_t nodes;
-  std::vector<Vector6d> path;
+  std::vector<JointVector> path;
   size_t waypoints = 0;
   double length = 0.0;
   size_t checked = 0, collisions = 0;
@@ -55,7 +55,7 @@ std::string fractionLabel(double f)
   return ss.str();
 }
 
-void writePath(const std::string & file, const Kinematics & kin, const std::vector<Vector6d> & path)
+void writePath(const std::string & file, const Kinematics & kin, const std::vector<JointVector> & path)
 {
   std::ofstream f(file);
   f << "k,x,y,z,q0,q1,q2,q3,q4,q5\n" << std::setprecision(8);
@@ -63,7 +63,7 @@ void writePath(const std::string & file, const Kinematics & kin, const std::vect
   for (size_t k = 0; k < dense.size(); ++k) {
     const Eigen::Vector3d p = kin.fk(dense[k]).translation();
     f << k << ',' << p.x() << ',' << p.y() << ',' << p.z();
-    for (int j = 0; j < kDof; ++j) {
+    for (int j = 0; j < kOmyDof; ++j) {
       f << ',' << dense[k][j];
     }
     f << '\n';
@@ -71,7 +71,7 @@ void writePath(const std::string & file, const Kinematics & kin, const std::vect
 }
 
 planning_interface::MotionPlanRequest moveitRequest(const moveit::core::RobotModelConstPtr & model,
-                                                    const Vector6d & q0, const Vector6d & q1, double planning_time)
+                                                    const JointVector & q0, const JointVector & q1, double planning_time)
 {
   moveit::core::RobotState start(model);
   start.setToDefaultValues();
@@ -185,7 +185,7 @@ int main(int argc, char ** argv)
       Trial t{scene_name, "moveit", fraction, k, ok, ms, 0.0, ms, 0, {}};
       if (ok) {
         for (size_t w = 0; w < res.trajectory_->getWayPointCount(); ++w) {
-          Vector6d q;
+          JointVector q(kOmyDof);
           res.trajectory_->getWayPoint(w).copyJointGroupPositions("arm", q.data());
           t.path.push_back(q);
         }

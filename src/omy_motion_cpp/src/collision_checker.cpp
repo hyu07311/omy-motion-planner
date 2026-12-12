@@ -19,8 +19,9 @@ CollisionChecker::CollisionChecker(const moveit::core::RobotModelConstPtr & mode
   if (!jmg_) {
     throw std::runtime_error("no joint model group " + group);
   }
-  if (jmg_->getActiveVariableCount() != kDof) {
-    throw std::runtime_error("group " + group + " must have 6 variables");
+  const int n = static_cast<int>(jmg_->getActiveVariableCount());
+  if (n == 0 || n > kMaxDof) {
+    throw std::runtime_error("group " + group + " must have 1.." + std::to_string(kMaxDof) + " variables");
   }
   state_.setToDefaultValues();
   for (const auto * j : model->getJointModels()) {
@@ -29,7 +30,9 @@ CollisionChecker::CollisionChecker(const moveit::core::RobotModelConstPtr & mode
     }
   }
   const auto & bounds = jmg_->getActiveJointModelsBounds();
-  for (int i = 0; i < kDof; ++i) {
+  lower_.resize(n);
+  upper_.resize(n);
+  for (int i = 0; i < n; ++i) {
     lower_[i] = (*bounds[i])[0].min_position_;
     upper_[i] = (*bounds[i])[0].max_position_;
   }
@@ -68,7 +71,7 @@ void CollisionChecker::removeObject(const std::string & id)
 }
 
 void CollisionChecker::attach(const std::string & id, const std::string & link,
-                              const std::vector<std::string> & touch_links, const Vector6d & q)
+                              const std::vector<std::string> & touch_links, const JointVector & q)
 {
   moveit_msgs::msg::AttachedCollisionObject aco;
   aco.link_name = link;
@@ -85,7 +88,7 @@ void CollisionChecker::attach(const std::string & id, const std::string & link,
   state_ = scene_->getCurrentState();
 }
 
-void CollisionChecker::detach(const std::string & id, const Vector6d & q)
+void CollisionChecker::detach(const std::string & id, const JointVector & q)
 {
   moveit_msgs::msg::AttachedCollisionObject aco;
   aco.object.id = id;
@@ -118,7 +121,7 @@ std::vector<std::string> CollisionChecker::gripperLinks() const
   return out;
 }
 
-void CollisionChecker::setState(const Vector6d & q) const
+void CollisionChecker::setState(const JointVector & q) const
 {
   state_.setJointGroupPositions(jmg_, q.data());
   for (const auto & j : gripper_joints_) {
@@ -127,7 +130,7 @@ void CollisionChecker::setState(const Vector6d & q) const
   state_.update();
 }
 
-bool CollisionChecker::isValid(const Vector6d & q) const
+bool CollisionChecker::isValid(const JointVector & q) const
 {
   ++checks_;
   if ((q.array() < lower_.array() - 1e-9).any() || (q.array() > upper_.array() + 1e-9).any()) {
@@ -137,7 +140,7 @@ bool CollisionChecker::isValid(const Vector6d & q) const
   return !scene_->isStateColliding(state_, jmg_->getName());
 }
 
-bool CollisionChecker::isMotionValid(const Vector6d & a, const Vector6d & b) const
+bool CollisionChecker::isMotionValid(const JointVector & a, const JointVector & b) const
 {
   const int n = static_cast<int>(std::ceil(distance(a, b) / resolution_));
   if (!isValid(b)) {
@@ -163,7 +166,7 @@ bool CollisionChecker::isMotionValid(const Vector6d & a, const Vector6d & b) con
   return true;
 }
 
-std::set<std::pair<std::string, std::string>> CollisionChecker::contacts(const Vector6d & q) const
+std::set<std::pair<std::string, std::string>> CollisionChecker::contacts(const JointVector & q) const
 {
   isValid(q);
   collision_detection::CollisionRequest req;
