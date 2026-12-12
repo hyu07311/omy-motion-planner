@@ -41,7 +41,7 @@ ament_target_dependencies(omy_motion_core Eigen3 urdf moveit_core geometric_shap
 # ---------- 벤치마크 / 파이프라인 ----------
 set(APP_DEPS rclcpp rclcpp_action moveit_core moveit_ros_planning moveit_msgs control_msgs
   trajectory_msgs visualization_msgs pluginlib tf2_eigen)
-foreach(app ik_benchmark rrt_benchmark pick_place_pipeline)
+foreach(app ik_benchmark rrt_benchmark pick_place_pipeline omx_ik_compare)
   add_executable(${app} apps/${app}.cpp)
   target_link_libraries(${app} omy_motion_core)
   ament_target_dependencies(${app} ${APP_DEPS})
@@ -51,7 +51,8 @@ endforeach()
 install(TARGETS omy_motion_core LIBRARY DESTINATION lib)
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
-install(PROGRAMS scripts/export_ik_reference.py scripts/plot_results.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/export_ik_reference.py scripts/export_omx_reference.py scripts/plot_results.py
+  DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

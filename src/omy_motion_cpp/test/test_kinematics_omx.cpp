@@ -144,3 +144,37 @@ TEST_F(OmxTest, ApproachPoseSolutionMatchesGeometry)
     EXPECT_NEAR((*q)[1] + (*q)[2] + (*q)[3], pitch, 2e-3);
   }
 }
+
+// turtlebot3 mission 의 해석적 IK (aruco/turtlebot3_mission/omx_ik.py) 와 교차 검증
+//   test/data/omx_reference.csv = export_omx_reference.py 결과 앞 200 행
+TEST_F(OmxTest, MatchesMissionAnalyticIk)
+{
+  const CsvTable ref = readCsv(std::string(TEST_DATA_DIR) + "/omx_reference.csv");
+  const IkOptions opt = axisTask();
+  auto q = [&](size_t r, const std::string & prefix) {
+    JointVector v(4);
+    for (int k = 0; k < 4; ++k) {
+      v[k] = ref.num(r, prefix + std::to_string(k));
+    }
+    return v;
+  };
+  int front = 0;
+  for (size_t r = 0; r < ref.rows.size(); ++r) {
+    const Eigen::Isometry3d target = kin_->fk(q(r, "g"));
+    // 서로 다르게 유도한 두 FK (URDF 체인 / 평면 2링크 식) 가 같은 위치
+    const Eigen::Vector3d p(ref.num(r, "mission_fk_x"), ref.num(r, "mission_fk_y"), ref.num(r, "mission_fk_z"));
+    EXPECT_LT((p - target.translation()).norm(), 1e-12) << "row " << r;
+    // 손끝이 joint1 축 앞쪽인 목표: 해석적 해는 URDF FK 로도 닿고, 수치 IK 도 풂
+    const Eigen::Vector2d heading(std::cos(ref.num(r, "g0")), std::sin(ref.num(r, "g0")));
+    if ((target.translation().head<2>() - Eigen::Vector2d(kJoint1X, 0.0)).dot(heading) < 0.0) {
+      continue;
+    }
+    ++front;
+    ASSERT_GT(ref.num(r, "mission_ok"), 0.5) << "row " << r;
+    const auto [pos, rot] = kin_->poseError(q(r, "mission_q"), target, opt);
+    EXPECT_LT(pos, 1e-9) << "row " << r;
+    EXPECT_LT(rot, 1e-9) << "row " << r;
+    EXPECT_TRUE(kin_->ikWithRestarts(target, JointVector::Zero(4), {}, 30, 0, opt).has_value()) << "row " << r;
+  }
+  EXPECT_GT(front, 100);
+}
