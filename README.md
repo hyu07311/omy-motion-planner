@@ -58,7 +58,7 @@ URDF 작성 근거(치수 · 관성 · 충돌 형상 출처)는 [`docs/urdf_and_
 ## 모방학습 확장 — OMX 캔 집기 · 놓기 (MuJoCo)
 
 canbot 의 집기 · 놓기를 MuJoCo 로 옮기고, 스크립트 전문가를 BC · DART · DAgger 로 따라 하게 학습해 비교했습니다 (CPU 만 사용).
-학습 에피소드 50개에서 성공률 BC 53% · DART 81% · **DAgger 86%**, 측정 오차 2.5 mm 에서는 전문가 99% 대비 정책이 크게 떨어지는 한계도 확인했습니다.
+학습 에피소드 50개에서 성공률 BC 53% · DART 81% · **DAgger 86%**, 깨끗한 측정으로만 학습하면 측정 오차 2.5 mm 에서 크게 떨어지지만, 학습 때 오차를 섞으면 DAgger 가 53% → 80% 로 회복했습니다.
 → [`imitation/README.md`](imitation/README.md)
 
 ## 빌드 · 실행

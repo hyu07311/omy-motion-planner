@@ -82,10 +82,15 @@ def rollout(env, seed, policy=None, act_noise=0.0, rng=None, beta=0.0):
     return O, A, env.success()
 
 
-def collect(n, seed0, noise=0.0, policy=None, act_noise=0.0, rng=None, beta=0.0):
+def collect(n, seed0, noise=0.0, policy=None, act_noise=0.0, rng=None, beta=0.0, noise_max=0.0):
+    """noise_max > 0 이면 에피소드마다 측정 오차 σ 를 U(0, noise_max) 로 뽑는다 (학습용 도메인 무작위화).
+    전문가 라벨도 같은 오차가 든 관측으로 낸다 — 정책이 배우는 것은 '이 관측이면 전문가는 이렇게 한다'."""
     env = OmxCanEnv(noise=noise)
+    nrng = np.random.default_rng(seed0 + 7)
     O, A, S = [], [], []
     for i in range(n):
+        if noise_max > 0:
+            env.noise = nrng.uniform(0, noise_max)
         o, a, s = rollout(env, seed0 + i, policy, act_noise, rng, beta)
         O += o
         A += a
@@ -107,27 +112,28 @@ def evaluate(policy, n=100, noise=0.0, seed0=900_000):
     return ok / n
 
 
-def run_bc(n_eps, seed, steps=4000):
-    O, A, _ = collect(n_eps, seed0=seed * 10_000)
+def run_bc(n_eps, seed, steps=4000, noise_max=0.0):
+    O, A, _ = collect(n_eps, seed0=seed * 10_000, noise_max=noise_max)
     return train(O, A, steps=steps, seed=seed)
 
 
-def run_dart(n_eps, seed, act_noise=0.02, steps=4000):
+def run_dart(n_eps, seed, act_noise=0.02, steps=4000, noise_max=0.0):
     rng = np.random.default_rng(seed)
-    O, A, _ = collect(n_eps, seed0=seed * 10_000, act_noise=act_noise, rng=rng)
+    O, A, _ = collect(n_eps, seed0=seed * 10_000, act_noise=act_noise, rng=rng, noise_max=noise_max)
     return train(O, A, steps=steps, seed=seed)
 
 
-def run_dagger(n_eps, seed, rounds=5, steps=4000, first=0.4):
+def run_dagger(n_eps, seed, rounds=5, steps=4000, first=0.4, noise_max=0.0):
     """첫 라운드는 전문가 시연(n_eps 의 first 비율), 이후 라운드는 나머지를 나눠 현재 정책으로 움직이고 전문가 라벨.
     라운드 r 에서는 매 주기 확률 0.5^r 로 전문가가 대신 움직인다 (Ross et al. 의 β 혼합)."""
     rng = np.random.default_rng(seed)
     n0 = max(1, round(n_eps * first))
     per = max(1, (n_eps - n0) // (rounds - 1))
-    O, A, _ = collect(n0, seed0=seed * 10_000)
+    O, A, _ = collect(n0, seed0=seed * 10_000, noise_max=noise_max)
     pi = train(O, A, steps=steps, seed=seed)
     for r in range(1, rounds):
-        o, a, _ = collect(per, seed0=seed * 10_000 + r * 1000, policy=pi, rng=rng, beta=0.5 ** r)
+        o, a, _ = collect(per, seed0=seed * 10_000 + r * 1000, policy=pi, rng=rng, beta=0.5 ** r,
+                       noise_max=noise_max)
         O += o
         A += a
         pi = train(O, A, steps=steps, seed=seed)

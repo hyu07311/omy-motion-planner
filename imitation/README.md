@@ -13,6 +13,7 @@
 | 학습 에피소드 50개, 측정 오차 없음 | 53% | 81% | **86%** |
 | 학습 에피소드 100개, 측정 오차 없음 | 64% | 86% | **93%** |
 | 50개 학습, 측정 오차 σ 2.5 mm (전문가 99%) | 13% | 26% | **53%** |
+| 위와 같되 학습 때 측정 오차 0~5 mm 섞음 | 69% | 49% | **80%** |
 
 시드 5개 평균, 시드마다 학습에 안 쓴 에피소드 100개로 평가. 전체 표는 [RESULTS.md](RESULTS.md).
 
@@ -20,12 +21,17 @@
    전문가 시연에 없던 상태로 들어가고, 거기서 오류가 쌓인다 (운반 중 joint1 이 반대 방향으로 돌아가는 실패를 직접 확인).
 2. **DART · DAgger 는 그 상태를 데이터에 넣어서 해결한다.** 에피소드 20개 이상에서 BC 보다 17~33%p 높고, 시드 간 편차도 작다.
    데이터가 아주 적을 때(10개)는 DAgger 의 첫 정책이 너무 서툴러 이점이 없다.
-3. **측정 오차에는 학습 정책이 전문가보다 훨씬 약하다.** σ 2.5 mm 에서 전문가는 99% 그대로인데
-   정책은 크게 떨어진다. 깨끗한 측정으로만 학습해서, 편향된 관측이 학습 분포 밖이기 때문이다.
-   다음 단계는 학습 때도 측정 오차를 넣는 것(도메인 무작위화)이다.
+3. **깨끗한 측정으로만 학습하면 측정 오차에 매우 약하다.** σ 2.5 mm 에서 전문가는 99% 그대로인데
+   정책은 BC 13% · DART 26% · DAgger 53% 로 떨어진다. 편향된 관측이 학습 분포 밖이기 때문이다.
+4. **학습 때 측정 오차(0~5 mm)를 섞으면 크게 회복된다 (도메인 무작위화).** 50개 기준 σ 5 mm 에서
+   BC 6% → 55%, DAgger 25% → 65%. DAgger 100개는 σ 5 mm 에서 72% 로 전문가(80%)에 가깝다.
+   BC 는 오차 없는 조건도 53% → 72% 로 올랐다 — 측정 오차가 궤적을 흔들어 DART 와 비슷한 효과를 낸 것으로 본다.
+   반대로 DART 는 두 잡음이 겹쳐 오차 없는 조건이 81% → 60% 로 떨어졌다. 잡음은 많을수록 좋은 게 아니었다.
+   (학습 오차를 0~10 mm 로 넓힌 예비 실험에서도 DAgger 가 오히려 나빠졌다.)
 
 ![데이터 양별 성공률](figures/success_vs_data.png)
 ![측정 오차별 성공률](figures/success_vs_noise.png)
+![학습 때 측정 오차](figures/train_noise.png)
 
 ## 구성
 
@@ -34,7 +40,7 @@
 | `omx_env.py` | MuJoCo 환경. OMX 치수는 공식 URDF(`../src/omy_motion_cpp/test/data/omx.urdf`) 그대로, 충돌은 캡슐 · 상자로 단순화. 해석적 FK/IK (joint1 축 오프셋 12 mm 를 축 위치로 정확히 반영 — canbot `grasp_node` IK 에서 찾은 오류를 고친 형태) |
 | `expert.py` | 스크립트 전문가. canbot 순서(열기 → 캔 앞 6 cm → 수평 접근 → 쥐기 → 들기 → 받침대 위 → 수직으로 내려놓기 → 열기 → 뒤로)를 **지금 관측만 보고** 행동을 정하는 규칙으로 작성. 그래서 정책이 엉뚱한 상태로 가도 정답 행동을 물어볼 수 있다 (DAgger 에 필요) |
 | `il.py` | MLP 정책(2×256), BC · DART(시연 실행에 관절 잡음 σ 0.02 rad, 라벨은 깨끗한 행동) · DAgger(라운드 5회, 첫 라운드 전문가 40%, 이후 β = 0.5^r 혼합) |
-| `run_experiments.py` | 데이터 양 4단계 × 방법 3개 × 시드 5개 + 측정 오차 4단계 → `results/runs.csv` (CPU 10코어 약 15분) |
+| `run_experiments.py` | 데이터 양 4단계 × 방법 3개 × 시드 5개 + 측정 오차 4단계 → `results/runs.csv` (CPU 10코어 약 15분). `--train-noise 0.005` 는 학습 때 측정 오차를 섞은 실험 → `results/runs_train_noise.csv` (약 20분) |
 | `summarize.py` | 그래프 · `RESULTS.md` |
 | `test_imitation.py` | FK 가 MuJoCo 와 일치 (1e-9 m), IK 왕복, 전문가 성공 |
 
@@ -65,6 +71,7 @@ cd imitation
 # ROS 를 source 한 셸이면 PYTHONPATH 를 비워서 실행
 env -u PYTHONPATH ~/venvs/imitation/bin/python test_imitation.py
 env -u PYTHONPATH ~/venvs/imitation/bin/python run_experiments.py --seeds 5 --workers 10
+env -u PYTHONPATH ~/venvs/imitation/bin/python run_experiments.py --train-noise 0.005
 env -u PYTHONPATH ~/venvs/imitation/bin/python summarize.py
 ```
 
