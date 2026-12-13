@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" width="1200" height="530" role="img" aria-label="omy-motion-planner architecture">
+<title>omy-motion-planner architecture</title><style>
+  .t{font:600 13px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;fill:#16181d}
+  .tc{font:600 12.5px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#16181d}
+  .s{font:400 11px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;fill:#545a66}
+  .sm{font:400 10.5px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#545a66}
+  .el{font:400 10.5px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#16181d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+  .elb{font:600 10.5px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#1f4fd1;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+  .rl{font:600 10.5px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;letter-spacing:.09em;fill:#3b404b}
+  .rs{font:400 10.5px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#7a7f8c}
+  .sub{font:600 13px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;fill:#16181d}
+  .big{font:600 14px 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;fill:#16181d}
+  .note{font:400 11.5px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;fill:#2d313a}
+  .noteb{font:600 11.5px Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;fill:#1f4fd1}
+</style><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#16181d"/></marker>
+  <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#7a7f8c"/></marker>
+  <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0,0.8 L10,5 L0,9.2 z" fill="#1f4fd1"/></marker>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#c9ccd3" stroke-width="2"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<rect x="20" y="20" width="230" height="380" rx="10" fill="#f1f1ec"/>
+<text x="38" y="48" style="font:700 13px Inter,'Segoe UI',Arial,sans-serif;letter-spacing:.12em;fill:#5d6170">1  MODEL</text>
+<rect x="278" y="20" width="254" height="380" rx="10" fill="#e9f2ea"/>
+<text x="296" y="48" style="font:700 13px Inter,'Segoe UI',Arial,sans-serif;letter-spacing:.12em;fill:#2f6b43">2  SOLVE</text>
+<rect x="560" y="20" width="262" height="380" rx="10" fill="#e6edfd"/>
+<text x="578" y="48" style="font:700 13px Inter,'Segoe UI',Arial,sans-serif;letter-spacing:.12em;fill:#1f4fd1">3  PLAN</text>
+<rect x="850" y="20" width="330" height="380" rx="10" fill="#f8efe0"/>
+<text x="868" y="48" style="font:700 13px Inter,'Segoe UI',Arial,sans-serif;letter-spacing:.12em;fill:#9a5b12">4  EXECUTE</text>
+<path d="M310,415 L310,405" fill="none" stroke="#fff" stroke-width="6"/><path d="M310,420 L310,400" fill="none" stroke="#16181d" stroke-width="1.2" stroke-dasharray="5 3.5" marker-end="url(#ah)" stroke-linejoin="round"/>
+<path d="M650,415 L650,405" fill="none" stroke="#fff" stroke-width="6"/><path d="M650,420 L650,400" fill="none" stroke="#16181d" stroke-width="1.2" stroke-dasharray="5 3.5" marker-end="url(#ah)" stroke-linejoin="round"/>
+<path d="M1003,415 L1003,405" fill="none" stroke="#fff" stroke-width="6"/><path d="M1003,420 L1003,400" fill="none" stroke="#16181d" stroke-width="1.2" stroke-dasharray="5 3.5" marker-end="url(#ah)" stroke-linejoin="round"/>
+<rect x="36" y="70" width="218" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(48,87)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2 L14 2 L19 7 L19 22 L5 22 Z M14 2 L14 7 L19 7"/><path d="M8 12 L16 12 M8 16 L16 16"/></g>
+<text class="t" x="82" y="97">Robot model</text>
+<text class="s" x="82" y="112">URDF / xacro, from scratch</text>
+<rect x="36" y="150" width="218" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(48,167)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2 L14 2 L19 7 L19 22 L5 22 Z M14 2 L14 7 L19 7"/><path d="M8 12 L16 12 M8 16 L16 16"/></g>
+<text class="t" x="82" y="177">Semantics</text>
+<text class="s" x="82" y="192">SRDF · collision matrix</text>
+<rect x="36" y="230" width="218" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(48,247)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5 L8 3 L16 6 L22 4 L22 19 L16 21 L8 18 L2 20 Z M8 3 L8 18 M16 6 L16 21"/></g>
+<text class="t" x="82" y="257">Scene</text>
+<text class="s" x="82" y="272">MoveIt PlanningScene</text>
+<rect x="294" y="70" width="222" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(306,87)" fill="none" stroke="#2f6b43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 L10 21 M6.5 21 L6.5 16 L12 8 L19 10"/><circle cx="6.5" cy="16" r="1.8"/><circle cx="12" cy="8" r="1.8"/><path d="M19 7 L22 9 M19 13 L22 11"/></g>
+<text class="t" x="340" y="97">Kinematics</text>
+<text class="s" x="340" y="112">FK · Jacobian</text>
+<rect x="294" y="150" width="222" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(306,167)" fill="none" stroke="#2f6b43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M15 15 L21 21"/></g>
+<text class="t" x="340" y="177">IK solver</text>
+<text class="s" x="340" y="192">DLS + random restarts</text>
+<rect x="294" y="230" width="222" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(306,247)" fill="none" stroke="#2f6b43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></g>
+<text class="t" x="340" y="257">N-DOF core</text>
+<text class="s" x="340" y="272">≤ 8 joints · no heap</text>
+<rect x="576" y="70" width="230" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(588,87)" fill="none" stroke="#1f4fd1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="6" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.5 16 L10.8 8 M13.6 7.5 L17.5 13.3"/></g>
+<text class="t" x="622" y="97">RRT-Connect</text>
+<text class="s" x="622" y="112">joint space + shortcut</text>
+<rect x="576" y="150" width="230" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(588,167)" fill="none" stroke="#1f4fd1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 L21 5"/><path d="M3 19 L3 15 M3 19 L7 19"/><circle cx="9" cy="14.3" r="1.2"/><circle cx="15" cy="9.7" r="1.2"/></g>
+<text class="t" x="622" y="177">Cartesian path</text>
+<text class="s" x="622" y="192">5 mm steps + slerp</text>
+<rect x="576" y="230" width="230" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(588,247)" fill="none" stroke="#1f4fd1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L20 5 L20 11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 L4 5 Z"/><path d="M8.5 12 L11 14.5 L15.5 9.5"/></g>
+<text class="t" x="622" y="257">Collision check</text>
+<text class="s" x="622" y="272">every Δq = 0.034 rad</text>
+<rect x="866" y="70" width="300" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(878,87)" fill="none" stroke="#9a5b12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6 L12 12 L16 14"/></g>
+<text class="t" x="912" y="97">Time-parameterize</text>
+<text class="s" x="912" y="112">trapezoid · per-joint v / a limits</text>
+<rect x="866" y="150" width="300" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(878,167)" fill="none" stroke="#9a5b12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 C8 20 6 10 12 10 C18 10 16 3 21 3"/><circle cx="3" cy="20" r="1.8"/><circle cx="21" cy="3" r="1.8"/></g>
+<text class="t" x="912" y="177">JointTrajectory</text>
+<text class="s" x="912" y="192">→ controller</text>
+<text x="866" y="252" style="font:600 11px Inter,Arial,sans-serif;letter-spacing:.1em;fill:#9a5b12">APPLIED TO</text>
+<rect x="866" y="262" width="145" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(878,279)" fill="none" stroke="#9a5b12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 L10 21 M6.5 21 L6.5 16 L12 8 L19 10"/><circle cx="6.5" cy="16" r="1.8"/><circle cx="12" cy="8" r="1.8"/><path d="M19 7 L22 9 M19 13 L22 11"/></g>
+<text class="t" x="912" y="289">OMY 6-DOF</text>
+<text class="s" x="912" y="304">RViz · Gazebo</text>
+<rect x="1021" y="262" width="145" height="58" rx="3" fill="#fff" stroke="#16181d" stroke-width="1.1"/>
+<g transform="translate(1033,279)" fill="none" stroke="#9a5b12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 L10 21 M6.5 21 L6.5 16 L12 8 L19 10"/><circle cx="6.5" cy="16" r="1.8"/><circle cx="12" cy="8" r="1.8"/><path d="M19 7 L22 9 M19 13 L22 11"/></g>
+<text class="t" x="1067" y="289">OMX 4-DOF</text>
+<text class="s" x="1067" y="304">canbot audit</text>
+<path d="M252,190 L272,210 L252,230 Z" fill="#16181d"/>
+<path d="M534,190 L554,210 L534,230 Z" fill="#16181d"/>
+<path d="M824,190 L844,210 L824,230 Z" fill="#16181d"/>
+<text class="s" x="440" y="320" text-anchor="middle">same code for 6-DOF and 4-DOF:</text><text class="s" x="440" y="335" text-anchor="middle">full 6-D pose | position + tool axis</text>
+<text class="s" x="691" y="320" text-anchor="middle">pick &amp; place 20 / 20</text><text class="s" x="691" y="335" text-anchor="middle">0 collisions on 0.01 s re-check</text>
+<text x="20" y="440" style="font:600 11px Inter,Arial,sans-serif;letter-spacing:.1em;fill:#7a7f8c">VERIFIED AGAINST</text>
+<rect x="160" y="420" width="300" height="62" rx="3" fill="#fff" stroke="#7a7f8c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<g transform="translate(172,439)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 L16 3 L16 10 L8 10 L8 21 L16 21 L16 14"/></g>
+<text class="t" x="206" y="449">Earlier Python IK</text>
+<text class="s" x="206" y="464">600 / 600 same · 254.9 → 0.35 ms</text>
+<rect x="500" y="420" width="300" height="62" rx="3" fill="#fff" stroke="#7a7f8c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<g transform="translate(512,439)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="12" cy="6" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.5 16 L10.8 8 M13.6 7.5 L17.5 13.3"/></g>
+<text class="t" x="546" y="449">MoveIt 2 + OMPL</text>
+<text class="s" x="546" y="464">same scene · collision-free 61 → 100 %</text>
+<rect x="840" y="420" width="326" height="62" rx="3" fill="#fff" stroke="#7a7f8c" stroke-width="1.1" stroke-dasharray="4 3"/>
+<g transform="translate(852,439)" fill="none" stroke="#5d6170" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2 L14 2 L19 7 L19 22 L5 22 Z M14 2 L14 7 L19 7"/><path d="M8 12 L16 12 M8 16 L16 16"/></g>
+<text class="t" x="886" y="449">URDF FK oracle</text>
+<text class="s" x="886" y="464">exposed 12 mm offset in canbot IK</text>
+
+</svg>

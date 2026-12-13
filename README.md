@@ -9,6 +9,18 @@ MoveIt을 그대로 쓰지 않고, 같은 PlanningScene · 같은 목표 · 같�
 - 학부 수업 · 3인 팀 중 **모션 계획 담당** · 2026.09 ~ 2026.10, 실제 로봇 적용 2026.12
 - Ubuntu 22.04 · ROS 2 Humble · C++17 · Eigen 3.4 · MoveIt 2 · Gazebo Classic · RViz
 
+<p align="center"><img src="docs/architecture/hero.png" width="86%" alt="OMY planned path in RViz"></p>
+
+| 730 × | 100 % | 20 / 20 |
+|:---:|:---:|:---:|
+| IK 계산 (Python 254.9 → C++ 0.35 ms) | 충돌 없는 경로 (검사 간격 조정 전 61 %) | 픽앤플레이스, 궤적 재검사 충돌 0 |
+
+## Architecture
+
+<p align="center"><img src="docs/architecture/system.svg" width="100%" alt="omy-motion-planner architecture"></p>
+
+<sub><b>Figure 1.</b> URDF를 직접 쓰고, 그 위에 IK부터 시간 매개화까지 C++로 구현했다. 단계마다 다른 기준(이전 Python 구현 · MoveIt · URDF)과 같은 입력으로 비교해 검증했고, 같은 코드를 6축 OMY와 4축 OMX에 쓴다.</sub>
+
 ## 핵심 결과
 
 | 항목 | 결과 |
