@@ -20,15 +20,18 @@ def _slice(o, a, b):
     return o[I[a]:I[b] + 1]
 
 
-def expert_action(o):
+def expert_action(o, grasp_dz=0.0, perp_tol=0.006):
+    """grasp_dz: 쥐는 높이를 캔 중심에서 얼마나 내릴지 [m] (음수 = 아래). perp_tol: 쥐기 전 좌우 정렬 허용 [m].
+    기본값이 원래 전문가. 변형 전문가 실험(expert_variants.py)에서만 바꿔 씀."""
     q = _slice(o, "q1", "q4")
     g = o[I["grip_q"]]
     grip = _slice(o, "grip_x", "grip_z")
     can = _slice(o, "can_x", "can_z")
     stand = _slice(o, "stand_x", "stand_z")
     place_z = 2 * STAND_HH + CAN_HH + (stand[2] - STAND_HH)      # 받침대 위 캔 중심 높이 (측정 기준)
+    gdz = grasp_dz                                               # 손끝 높이 = 캔 중심 높이 + gdz
 
-    near_can = np.linalg.norm(can[:2] - grip[:2]) < 0.02 and abs(can[2] - grip[2]) < 0.03
+    near_can = np.linalg.norm(can[:2] - grip[:2]) < 0.02 and abs(can[2] + gdz - grip[2]) < 0.03
     holding = near_can and 0.004 < g < 0.0165
     can_on_stand = np.linalg.norm(can[:2] - stand[:2]) < 0.02 and abs(can[2] - place_z) < 0.012
 
@@ -37,12 +40,12 @@ def expert_action(o):
         # 놓은 뒤: 받침대 반대 방향(팔 쪽)으로 뒤로 + 위로 빠짐
         u = _radial(stand)
         target = stand[:2] - u * 0.10
-        tgt = np.array([target[0], target[1], place_z + 0.05])
-    elif holding and can_on_stand and abs(grip[2] - place_z) < 0.012:
+        tgt = np.array([target[0], target[1], place_z + gdz + 0.05])
+    elif holding and can_on_stand and abs(grip[2] - place_z - gdz) < 0.012:
         return _hold(q, close=-1.0)                                 # 내려놓았으면 연다
     elif holding:
         close = 1.0
-        carry_z = place_z + CARRY
+        carry_z = place_z + gdz + CARRY
         dxy = np.linalg.norm(grip[:2] - stand[:2])
         if dxy > 0.008:
             if grip[2] < carry_z - 0.01:
@@ -50,15 +53,15 @@ def expert_action(o):
             else:
                 tgt = np.array([stand[0], stand[1], carry_z])        # 받침대 위로
         else:
-            tgt = np.array([stand[0], stand[1], place_z])            # 수직으로 내려놓기
+            tgt = np.array([stand[0], stand[1], place_z + gdz])      # 수직으로 내려놓기
     else:
         # 집기 전: 캔 중심 쪽으로 수평 접근
         u = _radial(can)
-        gz = can[2]
-        rel = grip - can
+        gz = can[2] + gdz
+        rel = grip - can - np.array([0, 0, gdz])
         s = rel[:2] @ u                                              # 접근축 위치 (음수 = 캔 앞)
         perp = np.linalg.norm(rel[:2] - s * u)
-        aligned = perp < 0.006 and abs(rel[2]) < 0.008
+        aligned = perp < perp_tol and abs(rel[2]) < 0.008
         if g < 0.0165:
             return _hold(q, close=-1.0)                             # 빈손으로 닫혔으면 다시 연다
         if not aligned:

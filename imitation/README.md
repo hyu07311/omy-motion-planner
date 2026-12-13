@@ -1,8 +1,9 @@
-# OMX 캔 집기 · 놓기 모방학습 (MuJoCo) — BC · DART · DAgger 비교
+# OMX 캔 집기 · 놓기 모방학습 → 강화학습 미세조정 (MuJoCo) — BC · DART · DAgger · PPO
 
 [canbot](https://github.com/hyu07311/canbot) (TurtleBot3 + OpenMANIPULATOR-X) 이 실제로 하던
-**캔을 집어 옆 받침대에 세워 놓기** 를 MuJoCo 로 옮기고, 스크립트 전문가를 따라 하는 신경망 정책을
-세 가지 모방학습 방법으로 학습해 비교했습니다. GPU 없이 CPU 로 돌아가는 규모입니다.
+**캔을 집어 옆 받침대에 세워 놓기** 를 MuJoCo 로 옮기고, 규칙 기반 전문가 정책(scripted expert, 이하 '전문가')을 따라 하는
+신경망 정책을 세 가지 모방학습 방법으로 학습해 비교한 뒤, 가장 좋은 정책을 **성공 여부만 보상으로 하는 PPO 로 미세조정** 했습니다.
+GPU 없이 CPU 로 돌아가는 규모입니다.
 
 ![전문가 시연](figures/expert_sequence.png)
 
@@ -29,6 +30,31 @@
    반대로 DART 는 두 잡음이 겹쳐 오차 없는 조건이 81% → 60% 로 떨어졌다. 잡음은 많을수록 좋은 게 아니었다.
    (학습 오차를 0~10 mm 로 넓힌 예비 실험에서도 DAgger 가 오히려 나빠졌다.)
 
+## 강화학습 미세조정 — 전문가를 넘을 수 있나
+
+모방학습 정책은 전문가를 따라 하도록 배우므로 성능 상한이 전문가인데, 측정 오차가 있으면 전문가 자신도 실패합니다 (σ 5 mm 77%).
+위 표 마지막 줄의 DAgger 정책(학습 때 오차 섞음)을 출발점으로, **캔을 받침대에 세웠는가만 보상(+1/0)으로** PPO 미세조정했습니다.
+
+| 평가 에피소드 500개, 시드 3개 평균 | σ 0 mm | σ 2.5 mm | σ 5 mm | σ 10 mm |
+|---|---|---|---|---|
+| 전문가 | 100% | 99% | 77% | 29% |
+| 모방학습만 (DAgger) | 78% | 72% | 52% | 17% |
+| **모방학습 + PPO** | **97%** | **95%** | **84%** | **46%** |
+| 변형 전문가 (PPO 가 찾은 전략을 규칙에 넣음) | 96% | 97% | 86% | 39% |
+
+5. **측정 오차가 있을 때 전문가를 넘었다** (시드 3개 모두). 오차가 없을 때는 여전히 전문가가 낫다. 같은 예산의 PPO 단독(무작위 초기화)은 0% — 성공 보상만으로는 탐색이 시작되지 않아 모방학습 초기화가 필수였다.
+6. **행동 분석으로 원인을 찾았다.** 전문가는 접근 방향 좌우 오차가 6 mm 를 넘으면 손가락으로 캔 옆면 가운데를 쳐서 넘어뜨린다 (성공 94% → 14~30%).
+   PPO 정책은 **캔 아래쪽(바닥에서 2~4 cm)으로 비스듬히 들어가 닿자마자 쥐는** 전략을 스스로 찾았다 — 접촉점이 낮으면 캔이 넘어지지 않고 미끄러지고, 그리퍼가 닫히며 캔을 가운데로 끌어온다.
+   보상에 그런 지시는 없었다. 대신 오차가 작을 때도 같은 전략을 써서 그 조건에서는 전문가보다 낮다.
+7. **찾은 전략을 규칙에 되돌려 넣으면** (쥐는 높이 −15 mm) 전문가가 σ 5 mm 에서 77% → 86% 로 PPO 와 비슷해진다. 오차가 큰 σ 10 mm 에서는 PPO 가 여전히 높다 (46% vs 39%).
+
+설정 · 튜닝 과정 · 실패 원인 · 짝 비교 · 접근 궤적 전체는 [RESULTS_RL.md](RESULTS_RL.md).
+
+![강화학습 측정 오차별 성공률](figures/rl_success_vs_noise.png)
+![접근 경로](figures/rl_approach.png)
+
+## 그래프 (모방학습)
+
 ![데이터 양별 성공률](figures/success_vs_data.png)
 ![측정 오차별 성공률](figures/success_vs_noise.png)
 ![학습 때 측정 오차](figures/train_noise.png)
@@ -43,6 +69,11 @@
 | `run_experiments.py` | 데이터 양 4단계 × 방법 3개 × 시드 5개 + 측정 오차 4단계 → `results/runs.csv` (CPU 10코어 약 15분). `--train-noise 0.005` 는 학습 때 측정 오차를 섞은 실험 → `results/runs_train_noise.csv` (약 20분) |
 | `summarize.py` | 그래프 · `RESULTS.md` |
 | `test_imitation.py` | FK 가 MuJoCo 와 일치 (1e-9 m), IK 왕복, 전문가 성공 |
+| `rl.py` | PPO 미세조정: 가우시안(관절) · 베르누이(그리퍼) 정책, 비대칭 actor-critic (critic 만 실제 위치 · 시간을 봄), critic 예열, GAE, 병렬 수집 (워커는 numpy 로 정책 계산) |
+| `run_rl.py` · `summarize_rl.py` | 모방학습만 · 모방학습 + PPO · PPO 단독 × 시드 3개 → `results/rl_runs.csv`, `rl_curve.csv` (약 1시간) · 그래프 |
+| `analyze_rl.py` · `analyze_approach.py` | 실패 원인 · 같은 에피소드 짝 비교 · 좌우 오차별 성공률 / 쥐는 순간의 손끝 높이 · 기울기 · 캔 기울기, 접근 경로 그림 |
+| `expert_variants.py` | 쥐는 높이 · 정렬 허용 오차를 바꾼 변형 전문가 |
+| `test_rl.py` | 병렬 평가가 `il.evaluate` 와 같음, critic 예열 중 정책 불변, 변형 전문가 성공 |
 
 **과제 설정**
 
@@ -73,10 +104,16 @@ env -u PYTHONPATH ~/venvs/imitation/bin/python test_imitation.py
 env -u PYTHONPATH ~/venvs/imitation/bin/python run_experiments.py --seeds 5 --workers 10
 env -u PYTHONPATH ~/venvs/imitation/bin/python run_experiments.py --train-noise 0.005
 env -u PYTHONPATH ~/venvs/imitation/bin/python summarize.py
+# 강화학습 미세조정 (RESULTS_RL.md 맨 위에 전체 명령)
+env -u PYTHONPATH ~/venvs/imitation/bin/python test_rl.py
+env -u PYTHONPATH ~/venvs/imitation/bin/python run_rl.py          # 약 1시간
+env -u PYTHONPATH ~/venvs/imitation/bin/python summarize_rl.py
 ```
 
 ## 한계
 
 - 시뮬레이션만. 충돌 모양 단순화, 실제 그리퍼 링크 기구 · 모터 응답과 다름
 - 관측에 캔 위치를 직접 넣었음 (실물은 카메라 + YOLO + 뎁스). 이미지 입력 정책은 다루지 않음
-- 전문가가 규칙 기반이라 정책 성능의 상한이 전문가. 실제 사람 시연(원격조종)은 아님
+- 전문가가 규칙 기반이라 모방학습 정책 성능의 상한이 전문가. 실제 사람 시연(원격조종)은 아님
+- PPO 정책의 '캔 아래쪽을 밀면서 잡기' 는 단순화한 접촉 · 마찰 · 캔 질량(50 g)에 의존할 수 있고, 실물에서는 손가락이 바닥에 닿을 위험이 있음
+- PPO 개선 폭은 측정 오차 가정에 달려 있음 (보정 오차가 2 mm 이하라면 원래 전문가가 나음). 하이퍼파라미터는 시드 0 으로 골랐고 본 실험은 시드 3개

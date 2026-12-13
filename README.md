@@ -48,17 +48,18 @@ src/
 │   └── test/                        6축 FK·야코비안·IK / 4축 OMX · 해석적 IK 교차 검증 / TurtleBot3 충돌 모델
 └── mobile_manipulator_description   공용 xacro 매크로 (관성 · Gazebo 링크)
 motion_cpp_results/              벤치마크 원본 데이터 (CSV) 와 그래프, omx_ik · tb3_drop 의 FINDINGS.md
-imitation/                       OMX 캔 집기 · 놓기 모방학습 (MuJoCo, BC · DART · DAgger 비교)
+imitation/                       OMX 캔 집기 · 놓기 모방학습 → 강화학습 미세조정 (MuJoCo, BC · DART · DAgger · PPO)
 docs/                            URDF·bringup 상세 문서, 카메라 인식 이미지
 ```
 
 단계별 실험 조건과 전체 수치는 [`src/omy_motion_cpp/README.md`](src/omy_motion_cpp/README.md),
 URDF 작성 근거(치수 · 관성 · 충돌 형상 출처)는 [`docs/urdf_and_bringup.md`](docs/urdf_and_bringup.md)에 정리했습니다.
 
-## 모방학습 확장 — OMX 캔 집기 · 놓기 (MuJoCo)
+## 모방학습 · 강화학습 확장 — OMX 캔 집기 · 놓기 (MuJoCo)
 
 canbot 의 집기 · 놓기를 MuJoCo 로 옮기고, 스크립트 전문가를 BC · DART · DAgger 로 따라 하게 학습해 비교했습니다 (CPU 만 사용).
 학습 에피소드 50개에서 성공률 BC 53% · DART 81% · **DAgger 86%**, 깨끗한 측정으로만 학습하면 측정 오차 2.5 mm 에서 크게 떨어지지만, 학습 때 오차를 섞으면 DAgger 가 53% → 80% 로 회복했습니다.
+이 정책을 성공 여부만 보상으로 PPO 미세조정하자 측정 오차 σ 5 mm 에서 **스크립트 전문가(77%)를 넘었고(84%)**, 행동 분석으로 그 원인(캔 아래쪽을 잡고 바로 쥐기)을 찾아 규칙 전문가에 되돌려 넣었습니다 (86%).
 → [`imitation/README.md`](imitation/README.md)
 
 ## 빌드 · 실행
