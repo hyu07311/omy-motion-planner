@@ -58,7 +58,7 @@ def main():
         dz, tol = best[1]
         print(f"\n선택: 쥐는 높이 {dz * 1000:+g} mm, 정렬 허용 {tol * 1000:g} mm\n")
         print("## 2) 보고: 최종 평가 시드 500개\n")
-        print("| 전문가 | " + " | ".join(f"σ {z * 1000:g} mm" for z in NOISES) + " |")
+        print("| expert | " + " | ".join(f"σ {z * 1000:g} mm" for z in NOISES) + " |")
         print("|---|" + "---|" * len(NOISES))
         for name, (d, t) in (("원래", (0.0, 0.006)), ("변형", (dz, tol))):
             cells = []

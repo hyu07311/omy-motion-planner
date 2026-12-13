@@ -13,7 +13,7 @@ from summarize import GRID, TEXT2, setup_font, style  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, "figures")
 COLOR = {"il": "#00b894", "il_ppo": "#7c4dff", "expert": "#191919"}
-LABEL = {"il": "모방학습만 (DAgger)", "il_ppo": "모방학습 + PPO", "expert": "스크립트 전문가"}
+LABEL = {"il": "모방학습만 (DAgger)", "il_ppo": "모방학습 + PPO", "expert": "scripted expert"}
 NOISES = [0.0, 0.0025, 0.005, 0.01]
 
 

@@ -73,28 +73,28 @@ def main():
     ap.add_argument("--min-lat", type=float, default=6.0)
     ap.add_argument("--workers", type=int, default=10)
     a = ap.parse_args()
-    pols = {"전문가": None}
+    pols = {"expert": None}
     for s in range(3):
         pols[f"+PPO s{s}"] = torch.load(os.path.join(HERE, "ckpt", f"il_ppo_s{s}.pt"), weights_only=False).numpy_params()
     res = {}
     with Pool(a.workers, initializer=rl._init_worker) as pool:
         for name, P in pols.items():
             res[name] = pool.map(episode, [(P, SEED0 + i, a.noise) for i in range(a.n)], chunksize=10)
-    sel = [i for i, e in enumerate(res["전문가"]) if e["lat_bias"] >= a.min_lat]
+    sel = [i for i, e in enumerate(res["expert"]) if e["lat_bias"] >= a.min_lat]
     print(f"## 좌우 측정 오차 {a.min_lat:g} mm 이상인 에피소드 {len(sel)}개 (σ {a.noise * 1000:g} mm), 쥐는 순간 기준 평균\n")
     cols = [("success", "성공", "{:.0%}"), ("tipped", "캔 넘어짐", "{:.0%}"),
             ("s", "앞뒤 [mm]", "{:+.1f}"), ("lat", "좌우 (오차 방향 +) [mm]", "{:+.1f}"),
             ("z", "높이 (캔 중심 기준) [mm]", "{:+.1f}"), ("pitch", "손끝 아래 기울기 [°]", "{:+.1f}"),
             ("speed", "직전 손끝 속도 [mm/s]", "{:.0f}"), ("push", "캔 밀림 [mm]", "{:.1f}"),
             ("tilt", "접근 중 캔 최대 기울기 [°]", "{:.1f}"), ("close_t", "쥐는 시각 [s]", "{:.2f}")]
-    print("| 정책 | " + " | ".join(c[1] for c in cols) + " |")
+    print("| policy | " + " | ".join(c[1] for c in cols) + " |")
     print("|---|" + "---|" * len(cols))
     for name, eps in res.items():
         print(f"| {name} | " + " | ".join(c[2].format(np.mean([eps[i][c[0]] for i in sel])) for c in cols) + " |")
 
     print("\n## 비교: 좌우 측정 오차 2 mm 미만 (오차가 작을 때)\n")
-    small = [i for i, e in enumerate(res["전문가"]) if e["lat_bias"] < 2]
-    print("| 정책 | " + " | ".join(c[1] for c in cols) + " |")
+    small = [i for i, e in enumerate(res["expert"]) if e["lat_bias"] < 2]
+    print("| policy | " + " | ".join(c[1] for c in cols) + " |")
     print("|---|" + "---|" * len(cols))
     for name, eps in res.items():
         print(f"| {name} | " + " | ".join(c[2].format(np.mean([eps[i][c[0]] for i in small])) for c in cols) + " |")
@@ -106,7 +106,7 @@ def main():
     from summarize import GRID, TEXT2, setup_font
     setup_font()
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.0), dpi=150)
-    for name, col in (("전문가", "#191919"), ("+PPO s1", "#7c4dff")):
+    for name, col in (("expert", "#191919"), ("+PPO s1", "#7c4dff")):
         for j, i in enumerate(sel[:40]):
             p = res[name][i]["path"] * 1000
             m = p[:, 0] > -90

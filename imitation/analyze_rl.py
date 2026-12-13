@@ -136,7 +136,7 @@ def main():
     a = ap.parse_args()
     results = {}
     with Pool(a.workers, initializer=rl._init_worker) as pool:
-        results["전문가"] = run(pool, None, a.n, a.noise)
+        results["expert"] = run(pool, None, a.n, a.noise)
         for s in range(a.seeds):
             base = torch.load(os.path.join(HERE, "ckpt", f"dagger_dr50_s{s}.pt"), weights_only=False)
             results[f"모방학습 s{s}"] = run(pool, rl.Actor(base).numpy_params(), a.n, a.noise)
@@ -149,27 +149,27 @@ def main():
         w.writerows(rows)
 
     print(f"## 측정 오차 σ {a.noise * 1000:g} mm, 평가 에피소드 {a.n}개\n")
-    print("| 정책 | " + " | ".join(CAUSE_KO[c] for c in CAUSES)
+    print("| policy | " + " | ".join(CAUSE_KO[c] for c in CAUSES)
           + " | 쥐기 재시도 | 집기 전 캔 밀림 [mm] | 들어 올린 시각 |")
     print("|---|" + "---|" * (len(CAUSES) + 3))
     for k, v in results.items():
         print(summary(k, v))
 
-    exp = results["전문가"]
-    print("\n## 같은 에피소드 짝 비교 (전문가 기준)\n")
-    print("| 정책 | 전문가 실패 → 정책 성공 | 전문가 성공 → 정책 실패 |")
+    exp = results["expert"]
+    print("\n## 같은 에피소드 짝 비교 (expert 기준)\n")
+    print("| policy | expert 실패 → policy 성공 | expert 성공 → policy 실패 |")
     print("|---|---|---|")
     for k, v in results.items():
-        if k == "전문가":
+        if k == "expert":
             continue
         fix = sum(1 for e, p in zip(exp, v) if not e["success"] and p["success"])
         brk = sum(1 for e, p in zip(exp, v) if e["success"] and not p["success"])
         print(f"| {k} | {fix} / {sum(1 - e['success'] for e in exp)} | {brk} / {sum(e['success'] for e in exp)} |")
 
     print("\n## 좌우 측정 오차별 성공률\n")
-    keep = {k: v for k, v in results.items() if k == "전문가" or k.endswith("s0") or k.startswith("+PPO")}
+    keep = {k: v for k, v in results.items() if k == "expert" or k.endswith("s0") or k.startswith("+PPO")}
     print(lateral_table(keep))
-    fig_bias({k: results[k] for k in ["전문가", "모방학습 s0", "+PPO s0"]},
+    fig_bias({k: results[k] for k in ["expert", "모방학습 s0", "+PPO s0"]},
              os.path.join(HERE, "figures", "rl_bias.png"))
     print("\n→ results/rl_behavior.csv, figures/rl_bias.png")
 

@@ -14,7 +14,7 @@ FIG = os.path.join(HERE, "figures")
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
 COLOR = {"bc": "#257de0", "dart": "#f47230", "dagger": "#00b894"}      # 범주 순서 고정 (팔레트 1 · 2 · 3번)
 MARK = {"bc": "o", "dart": "s", "dagger": "^"}
-LABEL = {"bc": "BC (행동 복제)", "dart": "DART (시연에 잡음)", "dagger": "DAgger (β 혼합)", "expert": "스크립트 전문가"}
+LABEL = {"bc": "BC (행동 복제)", "dart": "DART (시연에 잡음)", "dagger": "DAgger (β 혼합)", "expert": "scripted expert"}
 
 
 def setup_font():
@@ -65,11 +65,11 @@ def fig_data(rows):
     ex = [r["success"] for r in rows if r["method"] == "expert" and r["noise"] == 0]
     if ex:
         ax.axhline(ex[0] * 100, color=TEXT2, ls="--", lw=1)
-        ax.text(ns[0], ex[0] * 100 - 1.5, f"전문가 {ex[0]:.0%}", color=TEXT2, fontsize=8, va="top")
+        ax.text(ns[0], ex[0] * 100 - 1.5, f"expert {ex[0]:.0%}", color=TEXT2, fontsize=8, va="top")
     ax.set_xscale("log")
     ax.set_xticks(ns, [str(n) for n in ns])
     ax.minorticks_off()
-    ax.set_xlabel("학습 에피소드 수 (= 전문가 라벨 수 / 260)")
+    ax.set_xlabel("학습 에피소드 수 (= expert 라벨 수 / 260)")
     ax.set_ylabel("성공률 [%]")
     ax.set_title("데이터 양별 성공률 — 선 = 시드 5개 평균, 띠 = 최소~최대", loc="left", color=TEXT, fontsize=11)
     style(ax)
@@ -109,7 +109,7 @@ def fig_train_noise(rows, rows_tn, n=50):
     x = [z * 1000 for z in zs]
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.8), dpi=150, sharey=True)
     for ax, m in zip(axes, COLOR):
-        ax.plot(x, [ex[z] * 100 for z in zs], color=TEXT2, lw=1.2, ls="--", label="스크립트 전문가")
+        ax.plot(x, [ex[z] * 100 for z in zs], color=TEXT2, lw=1.2, ls="--", label="scripted expert")
         ax.plot(x, [a[(m, z)][0] * 100 for z in zs], color=COLOR[m], lw=2, ls=":", marker=MARK[m], ms=6,
                 mfc="white", mec=COLOR[m], mew=1.5, label="깨끗한 측정으로 학습")
         ax.plot(x, [b[(m, z)][0] * 100 for z in zs], color=COLOR[m], lw=2, marker=MARK[m], ms=7, mec="white",
@@ -140,7 +140,7 @@ def write_md(rows, rows_tn=()):
     b = agg([r for r in rows if r["method"] != "expert" and r["n_eps"] == 50], lambda r: (r["method"], r["noise"]))
     zs = sorted(ex)
     L += ["", "![데이터 양별 성공률](figures/success_vs_data.png)", "",
-          "## 측정 오차별 성공률 (학습 에피소드 50개, 전문가는 평가 500개)", "",
+          "## 측정 오차별 성공률 (학습 에피소드 50개, expert는 평가 500개)", "",
           "| σ [mm] | " + LABEL["expert"] + " | " + " | ".join(LABEL[m] for m in COLOR) + " |",
           "|---" * (len(COLOR) + 2) + "|"]
     for z in zs:
@@ -150,7 +150,7 @@ def write_md(rows, rows_tn=()):
         t = agg(rows_tn, lambda r: (r["method"], r["n_eps"], r["noise"]))
         c = agg([r for r in rows if r["method"] != "expert"], lambda r: (r["method"], r["n_eps"], r["noise"]))
         L += ["## 학습 때 측정 오차를 넣으면 (도메인 무작위화)", "",
-              "학습 에피소드마다 측정 오차 σ ~ U(0, 5 mm). 전문가 라벨도 같은 오차가 든 관측으로 냄. "
+              "학습 에피소드마다 측정 오차 σ ~ U(0, 5 mm). expert 라벨도 같은 오차가 든 관측으로 냄. "
               "칸 = 깨끗한 측정으로 학습 → 오차 섞어 학습 (시드 5개 평균).", "",
               "| 방법 | 에피소드 | " + " | ".join(f"σ {z * 1000:g} mm" for z in zs) + " |",
               "|---|---" + "|---" * len(zs) + "|"]

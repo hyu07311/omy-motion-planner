@@ -124,7 +124,7 @@ def main():
     if a.preview:
         return preview(a.preview)
     pols = load_policies()
-    title = {"expert": "스크립트 전문가 (scripted expert)", "ppo": "모방학습 + PPO"}
+    title = {"expert": "scripted expert", "ppo": "모방학습 + PPO"}
     rate = {"expert": "σ 5 mm 전체 성공률 77%", "ppo": "σ 5 mm 전체 성공률 84% (시드 3개 평균)"}
     runs = {k: rollout(P, a.seed) for k, P in pols.items()}
     T = max(len(r[0]) for r in runs.values())
@@ -158,7 +158,7 @@ def main():
 
     # 2) 장면 띠: 두 줄 × 5컷, 왼쪽에 줄 설명
     times = [0.0, 1.6, 1.9, 2.4, 8.0]
-    side = {"expert": ["스크립트 전문가", "캔 중심 높이로 접근 →", "옆면을 쳐서 넘어뜨림", "→ 실패"],
+    side = {"expert": ["scripted expert", "캔 중심 높이로 접근 →", "옆면을 쳐서 넘어뜨림", "→ 실패"],
             "ppo": ["모방학습 + PPO", "캔 아래쪽으로 접근 →", "바로 쥐어 세워 놓음", "→ 성공"]}
     rows = []
     for k in ("expert", "ppo"):
@@ -196,7 +196,7 @@ def main():
         cells.append(label(fr[j], title[k], f"{what} · t = {j * 0.05:.2f} s · 손끝 높이 = 캔 중심 {dz:+.0f} mm"))
         cells.append(np.full((H, 6, 3), 255, np.uint8))
     Image.fromarray(np.concatenate(cells[:-1], axis=1)).save(os.path.join(FIG, "rl_grasp_closeup.png"))
-    print(f"seed {a.seed}: 전문가 {'성공' if runs['expert'][3] else '실패'}, PPO {'성공' if runs['ppo'][3] else '실패'}")
+    print(f"seed {a.seed}: expert {'성공' if runs['expert'][3] else '실패'}, PPO {'성공' if runs['ppo'][3] else '실패'}")
     print("→ figures/rl_compare.gif · rl_compare.mp4 · rl_compare_frames.png · rl_grasp_closeup.png")
 
 
