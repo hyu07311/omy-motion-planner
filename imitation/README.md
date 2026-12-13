@@ -1,0 +1,75 @@
+# OMX 캔 집기 · 놓기 모방학습 (MuJoCo) — BC · DART · DAgger 비교
+
+[canbot](https://github.com/hyu07311/canbot) (TurtleBot3 + OpenMANIPULATOR-X) 이 실제로 하던
+**캔을 집어 옆 받침대에 세워 놓기** 를 MuJoCo 로 옮기고, 스크립트 전문가를 따라 하는 신경망 정책을
+세 가지 모방학습 방법으로 학습해 비교했습니다. GPU 없이 CPU 로 돌아가는 규모입니다.
+
+![전문가 시연](figures/expert_sequence.png)
+
+## 핵심 결과
+
+| | BC | DART | DAgger |
+|---|---|---|---|
+| 학습 에피소드 50개, 측정 오차 없음 | 53% | 81% | **86%** |
+| 학습 에피소드 100개, 측정 오차 없음 | 64% | 86% | **93%** |
+| 50개 학습, 측정 오차 σ 2.5 mm (전문가 99%) | 13% | 26% | **53%** |
+
+시드 5개 평균, 시드마다 학습에 안 쓴 에피소드 100개로 평가. 전체 표는 [RESULTS.md](RESULTS.md).
+
+1. **BC 는 데이터를 늘려도 불안정하다.** 100개에서도 시드에 따라 18%~100%. 학습 정책이 조금 벗어나면
+   전문가 시연에 없던 상태로 들어가고, 거기서 오류가 쌓인다 (운반 중 joint1 이 반대 방향으로 돌아가는 실패를 직접 확인).
+2. **DART · DAgger 는 그 상태를 데이터에 넣어서 해결한다.** 에피소드 20개 이상에서 BC 보다 17~33%p 높고, 시드 간 편차도 작다.
+   데이터가 아주 적을 때(10개)는 DAgger 의 첫 정책이 너무 서툴러 이점이 없다.
+3. **측정 오차에는 학습 정책이 전문가보다 훨씬 약하다.** σ 2.5 mm 에서 전문가는 99% 그대로인데
+   정책은 크게 떨어진다. 깨끗한 측정으로만 학습해서, 편향된 관측이 학습 분포 밖이기 때문이다.
+   다음 단계는 학습 때도 측정 오차를 넣는 것(도메인 무작위화)이다.
+
+![데이터 양별 성공률](figures/success_vs_data.png)
+![측정 오차별 성공률](figures/success_vs_noise.png)
+
+## 구성
+
+| 파일 | 내용 |
+|---|---|
+| `omx_env.py` | MuJoCo 환경. OMX 치수는 공식 URDF(`../src/omy_motion_cpp/test/data/omx.urdf`) 그대로, 충돌은 캡슐 · 상자로 단순화. 해석적 FK/IK (joint1 축 오프셋 12 mm 를 축 위치로 정확히 반영 — canbot `grasp_node` IK 에서 찾은 오류를 고친 형태) |
+| `expert.py` | 스크립트 전문가. canbot 순서(열기 → 캔 앞 6 cm → 수평 접근 → 쥐기 → 들기 → 받침대 위 → 수직으로 내려놓기 → 열기 → 뒤로)를 **지금 관측만 보고** 행동을 정하는 규칙으로 작성. 그래서 정책이 엉뚱한 상태로 가도 정답 행동을 물어볼 수 있다 (DAgger 에 필요) |
+| `il.py` | MLP 정책(2×256), BC · DART(시연 실행에 관절 잡음 σ 0.02 rad, 라벨은 깨끗한 행동) · DAgger(라운드 5회, 첫 라운드 전문가 40%, 이후 β = 0.5^r 혼합) |
+| `run_experiments.py` | 데이터 양 4단계 × 방법 3개 × 시드 5개 + 측정 오차 4단계 → `results/runs.csv` (CPU 10코어 약 15분) |
+| `summarize.py` | 그래프 · `RESULTS.md` |
+| `test_imitation.py` | FK 가 MuJoCo 와 일치 (1e-9 m), IK 왕복, 전문가 성공 |
+
+**과제 설정**
+
+- 관측 20차원: 관절각 4 · 그리퍼 · 손끝 위치 · 캔 위치 · 캔 기울기 · 받침대 위치 · 상대 벡터 2개
+- 행동: 관절 목표 변화량 4개 (한 주기 최대 0.06 rad) + 그리퍼 열기/닫기, 20 Hz, 13 s
+- 캔: 지름 66 mm, 전방 ±30° · 0.25~0.32 m 무작위. 받침대: 왼쪽 55~80° · 0.24~0.30 m 무작위
+- 성공: 캔이 받침대 중심 2 cm 안에 15° 이내로 서 있고 그리퍼가 놓은 상태
+- 측정 오차: 에피소드마다 캔 · 받침대 위치에 고정 편향 (카메라 · 손눈 보정 오차에 해당)
+
+그리퍼를 연 상태에서 캔과 손가락 사이 여유가 한쪽 4 mm 라, 스크립트 전문가도 측정 오차 5 mm 에서 80%, 10 mm 에서 32% 로 떨어집니다.
+실제 canbot 에서 손눈 보정과 접근 확인 단계가 중요했던 이유와 같습니다.
+
+## 진행 중 찾은 문제
+
+- MuJoCo MJCF 의 기본 각도 단위가 도(degree)라 관절 범위가 ±1.5° 로 잡혀 있었음 → `<compiler angle="radian"/>`
+- DAgger 가 처음엔 0% — 전문가가 낯선 자세에서 한 주기에 실행할 수 없는 큰 관절 변화(최대 3.1 rad)를 정답으로 줬기 때문.
+  라벨을 실행 가능한 크기로 줄이고(방향 유지) joint1 각도 감김을 처리한 뒤, β 혼합으로 첫 정책의 서툰 상태가 데이터를 덮지 않게 함
+
+## 실행
+
+```bash
+python3 -m venv ~/venvs/imitation
+~/venvs/imitation/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+~/venvs/imitation/bin/pip install mujoco numpy matplotlib
+cd imitation
+# ROS 를 source 한 셸이면 PYTHONPATH 를 비워서 실행
+env -u PYTHONPATH ~/venvs/imitation/bin/python test_imitation.py
+env -u PYTHONPATH ~/venvs/imitation/bin/python run_experiments.py --seeds 5 --workers 10
+env -u PYTHONPATH ~/venvs/imitation/bin/python summarize.py
+```
+
+## 한계
+
+- 시뮬레이션만. 충돌 모양 단순화, 실제 그리퍼 링크 기구 · 모터 응답과 다름
+- 관측에 캔 위치를 직접 넣었음 (실물은 카메라 + YOLO + 뎁스). 이미지 입력 정책은 다루지 않음
+- 전문가가 규칙 기반이라 정책 성능의 상한이 전문가. 실제 사람 시연(원격조종)은 아님

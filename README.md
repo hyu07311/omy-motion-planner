@@ -48,11 +48,18 @@ src/
 │   └── test/                        6축 FK·야코비안·IK / 4축 OMX · 해석적 IK 교차 검증 / TurtleBot3 충돌 모델
 └── mobile_manipulator_description   공용 xacro 매크로 (관성 · Gazebo 링크)
 motion_cpp_results/              벤치마크 원본 데이터 (CSV) 와 그래프, omx_ik · tb3_drop 의 FINDINGS.md
+imitation/                       OMX 캔 집기 · 놓기 모방학습 (MuJoCo, BC · DART · DAgger 비교)
 docs/                            URDF·bringup 상세 문서, 카메라 인식 이미지
 ```
 
 단계별 실험 조건과 전체 수치는 [`src/omy_motion_cpp/README.md`](src/omy_motion_cpp/README.md),
 URDF 작성 근거(치수 · 관성 · 충돌 형상 출처)는 [`docs/urdf_and_bringup.md`](docs/urdf_and_bringup.md)에 정리했습니다.
+
+## 모방학습 확장 — OMX 캔 집기 · 놓기 (MuJoCo)
+
+canbot 의 집기 · 놓기를 MuJoCo 로 옮기고, 스크립트 전문가를 BC · DART · DAgger 로 따라 하게 학습해 비교했습니다 (CPU 만 사용).
+학습 에피소드 50개에서 성공률 BC 53% · DART 81% · **DAgger 86%**, 측정 오차 2.5 mm 에서는 전문가 99% 대비 정책이 크게 떨어지는 한계도 확인했습니다.
+→ [`imitation/README.md`](imitation/README.md)
 
 ## 빌드 · 실행
 
