@@ -60,6 +60,9 @@ URDF 작성 근거(치수 · 관성 · 충돌 형상 출처)는 [`docs/urdf_and_
 canbot 의 집기 · 놓기를 MuJoCo 로 옮기고, 스크립트 전문가를 BC · DART · DAgger 로 따라 하게 학습해 비교했습니다 (CPU 만 사용).
 학습 에피소드 50개에서 성공률 BC 53% · DART 81% · **DAgger 86%**, 깨끗한 측정으로만 학습하면 측정 오차 2.5 mm 에서 크게 떨어지지만, 학습 때 오차를 섞으면 DAgger 가 53% → 80% 로 회복했습니다.
 이 정책을 성공 여부만 보상으로 PPO 미세조정하자 측정 오차 σ 5 mm 에서 **스크립트 전문가(77%)를 넘었고(84%)**, 행동 분석으로 그 원인(캔 아래쪽을 잡고 바로 쥐기)을 찾아 규칙 전문가에 되돌려 넣었습니다 (86%).
+
+![전문가 vs 모방학습 + PPO](imitation/figures/rl_compare.gif)
+
 → [`imitation/README.md`](imitation/README.md)
 
 ## 빌드 · 실행

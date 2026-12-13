@@ -5,6 +5,11 @@
 신경망 정책을 세 가지 모방학습 방법으로 학습해 비교한 뒤, 가장 좋은 정책을 **성공 여부만 보상으로 하는 PPO 로 미세조정** 했습니다.
 GPU 없이 CPU 로 돌아가는 규모입니다.
 
+![같은 측정 오차 에피소드: 전문가 vs 모방학습 + PPO](figures/rl_compare.gif)
+
+*측정 오차 σ 5 mm, 좌우 측정 오차 8 mm 인 같은 에피소드. 왼쪽 스크립트 전문가는 캔 옆면을 쳐서 넘어뜨리고, 오른쪽 PPO 미세조정 정책은 캔 아래쪽을 잡아 받침대에 세운다.
+대표 예시 (PPO 시드 3개 모두 성공한 에피소드에서 고름) — 전체 성공률은 77% vs 84%. 팔은 시뮬레이션의 단순화한 충돌 모양 그대로. 고화질 영상: [rl_compare.mp4](figures/rl_compare.mp4)*
+
 ![전문가 시연](figures/expert_sequence.png)
 
 ## 핵심 결과
@@ -51,6 +56,8 @@ GPU 없이 CPU 로 돌아가는 규모입니다.
 설정 · 튜닝 과정 · 실패 원인 · 짝 비교 · 접근 궤적 전체는 [RESULTS_RL.md](RESULTS_RL.md).
 
 ![강화학습 측정 오차별 성공률](figures/rl_success_vs_noise.png)
+![장면 비교](figures/rl_compare_frames.png)
+![쥐는 높이 비교](figures/rl_grasp_closeup.png)
 ![접근 경로](figures/rl_approach.png)
 
 ## 그래프 (모방학습)
@@ -73,6 +80,7 @@ GPU 없이 CPU 로 돌아가는 규모입니다.
 | `run_rl.py` · `summarize_rl.py` | 모방학습만 · 모방학습 + PPO · PPO 단독 × 시드 3개 → `results/rl_runs.csv`, `rl_curve.csv` (약 1시간) · 그래프 |
 | `analyze_rl.py` · `analyze_approach.py` | 실패 원인 · 같은 에피소드 짝 비교 · 좌우 오차별 성공률 / 쥐는 순간의 손끝 높이 · 기울기 · 캔 기울기, 접근 경로 그림 |
 | `expert_variants.py` | 쥐는 높이 · 정렬 허용 오차를 바꾼 변형 전문가 |
+| `render_rl.py` | 같은 에피소드의 전문가 · PPO 비교 영상(GIF · MP4), 장면 띠, 쥐는 순간 옆 모습 (`MUJOCO_GL=osmesa`) |
 | `test_rl.py` | 병렬 평가가 `il.evaluate` 와 같음, critic 예열 중 정책 불변, 변형 전문가 성공 |
 
 **과제 설정**
