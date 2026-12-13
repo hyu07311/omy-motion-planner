@@ -139,7 +139,7 @@ READY ─RRT→ 큐브 위 ─직선↓→ 잡기(attach) ─직선↑→ ─RRT
 
 ## 6. 4단계 — 다른 로봇에 적용: OMX 4축 · TurtleBot3
 
-실제로 운용한 로봇 ([turtlebot3](https://github.com/hyu07311/turtlebot3), TurtleBot3 Waffle Pi + OpenMANIPULATOR-X) 에 이 라이브러리를 적용.
+실제로 운용한 로봇 ([canbot](https://github.com/hyu07311/canbot), TurtleBot3 Waffle Pi + OpenMANIPULATOR-X) 에 이 라이브러리를 적용.
 
 **일반화**
 - 관절 수 6 고정 (`Vector6d`) → URDF 에서 읽은 관절 수 (`JointVector`, 최대 8 까지 스택 저장 → 반복마다 힙 할당 없음 유지).

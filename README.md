@@ -3,7 +3,7 @@
 ROBOTIS OpenMANIPULATOR-Y(OMY-F3M) 6축 로봇팔을 **ROS 2 Humble**에서 쓰기 위해 URDF부터 직접 작성하고,
 그 위에서 **역기구학(IK) · 충돌 회피 경로 계획(RRT-Connect) · Cartesian 직선 경로 · 시간 매개화**를 C++(Eigen)로 구현한 프로젝트입니다.
 MoveIt을 그대로 쓰지 않고, 같은 PlanningScene · 같은 목표 · 같은 검사 간격에서 MoveIt과 단계별로 수치 비교했습니다.
-이후 관절 수를 일반화해 실제로 운용한 **TurtleBot3 + OpenMANIPULATOR-X (4축)** ([turtlebot3](https://github.com/hyu07311/turtlebot3)) 에 적용하고,
+이후 관절 수를 일반화해 실제로 운용한 **TurtleBot3 + OpenMANIPULATOR-X (4축)** ([canbot](https://github.com/hyu07311/canbot)) 에 적용하고,
 그 로봇의 역기구학과 놓기 동작을 검증했습니다.
 
 - 학부 수업 · 3인 팀 중 **모션 계획 담당** · 2026.09 ~ 2026.10, 실제 로봇 적용 2026.12
