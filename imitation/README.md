@@ -65,8 +65,8 @@
 
 ```bash
 python3 -m venv ~/venvs/imitation
-~/venvs/imitation/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
-~/venvs/imitation/bin/pip install mujoco numpy matplotlib
+~/venvs/imitation/bin/pip install -r imitation/requirements.txt \
+    --extra-index-url https://download.pytorch.org/whl/cpu
 cd imitation
 # ROS 를 source 한 셸이면 PYTHONPATH 를 비워서 실행
 env -u PYTHONPATH ~/venvs/imitation/bin/python test_imitation.py

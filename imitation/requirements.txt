@@ -1,0 +1,5 @@
+# torch 는 CPU 빌드: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+mujoco==3.17.0
+torch==2.14.1
+numpy==2.2.6
+matplotlib==3.10.9
